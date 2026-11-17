@@ -1,1 +1,103 @@
-/* You can add global styles to this file, and also import other style files */
+@use './styles/tokens';
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--text);
+  font-family: var(--font);
+  line-height: 1.6;
+}
+button,
+input {
+  font: inherit;
+}
+a {
+  color: var(--primary);
+  text-underline-offset: 0.25em;
+}
+button,
+.button {
+  min-height: 2.75rem;
+  padding: 0.7rem 1.1rem;
+  border-radius: 0.65rem;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  font-weight: 650;
+}
+button:hover,
+.button:hover {
+  border-color: var(--primary);
+}
+button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+.primary {
+  background: var(--primary);
+  color: var(--background);
+  border-color: var(--primary);
+}
+:focus-visible {
+  outline: 3px solid var(--secondary);
+  outline-offset: 4px;
+}
+h1,
+h2,
+p {
+  margin-top: 0;
+}
+h1 {
+  font-size: clamp(2rem, 4vw, 3rem);
+  line-height: 1.15;
+  letter-spacing: -0.04em;
+}
+h2 {
+  line-height: 1.25;
+}
+.muted {
+  color: var(--muted);
+}
+.eyebrow {
+  color: var(--secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: clamp(1.25rem, 4vw, 2.5rem);
+}
+.skip-link {
+  position: fixed;
+  top: -8rem;
+  left: 1rem;
+  z-index: 10;
+  padding: 0.75rem;
+  background: var(--primary);
+  color: var(--background);
+}
+.skip-link:focus {
+  top: 1rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -1,0 +1,85 @@
+<a class="skip-link" href="#login-main">Skip to sign in</a>
+<div class="login-layout">
+  <section class="intro" aria-label="Smart Athlete Monitoring">
+    <app-brand />
+    <div class="intro-copy">
+      <p class="eyebrow">Every session. Every step.</p>
+      <h2 class="intro-title">Train with purpose.<br /><span>Move with insight.</span></h2>
+      <p class="muted">
+        A shared space for coaches and athletes to stay connected throughout training.
+      </p>
+      <div class="track" aria-hidden="true">
+        <span>01 / CONNECT</span><span>02 / TRAIN</span><span>03 / PROGRESS</span>
+      </div>
+    </div>
+    <p class="intro-footer muted">SMART ATHLETE MONITORING · SAM</p>
+  </section>
+  <main id="login-main" class="login-main" tabindex="-1">
+    <div class="login-card card">
+      <p class="eyebrow">Your training workspace</p>
+      <h1 appRouteFocus>Welcome back</h1>
+      <p class="muted">Sign in to your account to continue.</p>
+      <form [formGroup]="form" (ngSubmit)="submit()" [attr.aria-busy]="submitting()" novalidate>
+        <label for="email">Email address</label>
+        <input
+          id="email"
+          type="email"
+          formControlName="email"
+          autocomplete="username"
+          inputmode="email"
+          [attr.aria-invalid]="showFieldError('email')"
+          [attr.aria-describedby]="showFieldError('email') ? 'email-error' : null"
+        />
+        @if (showFieldError('email')) {
+          <p class="field-error" id="email-error">Enter a valid email address.</p>
+        }
+        <label for="password">Password</label>
+        <div class="password-field">
+          <input
+            id="password"
+            [type]="showPassword() ? 'text' : 'password'"
+            formControlName="password"
+            autocomplete="current-password"
+            [attr.aria-invalid]="showFieldError('password')"
+            [attr.aria-describedby]="showFieldError('password') ? 'password-error' : null"
+          />
+          <button
+            type="button"
+            (click)="showPassword.set(!showPassword())"
+            [attr.aria-pressed]="showPassword()"
+            aria-controls="password"
+            aria-label="Show password"
+          >
+            {{ showPassword() ? 'Hide' : 'Show' }}
+          </button>
+        </div>
+        @if (showFieldError('password')) {
+          <p class="field-error" id="password-error">Enter your password.</p>
+        }
+        <div class="field-error" role="alert">{{ error() }}</div>
+        <button class="primary submit" type="submit" [disabled]="submitting()">
+          {{ submitting() ? 'Signing in…' : 'Sign in →' }}
+        </button>
+      </form>
+      <aside class="demo" aria-label="Demo access">
+        <p>
+          <strong>Explore the demo</strong><br /><span class="muted"
+            >Choose an account, then sign in. No backend connection.</span
+          >
+        </p>
+        <div class="demo-actions">
+          <button type="button" (click)="useDemo('COACH')" [disabled]="submitting()">
+            Use Coach demo</button
+          ><button type="button" (click)="useDemo('ATHLETE')" [disabled]="submitting()">
+            Use Athlete demo
+          </button>
+        </div>
+        <p class="demo-note muted">
+          Demo password: <code>{{ demoPassword }}</code
+          ><br />Sessions reset when you refresh.
+        </p>
+      </aside>
+      <p class="account-note muted">Need an account? Athletes receive access from their coach.</p>
+    </div>
+  </main>
+</div>
