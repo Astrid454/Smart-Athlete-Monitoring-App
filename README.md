@@ -2,3 +2,5 @@
 IoT-based athlete performance monitoring system with simulated wearable sensors
 
 Local PostgreSQL, Flyway migrations, and database tests: [database setup](docs/database-setup.md).
+
+JWT authentication, predefined Coach setup, and ownership checks: [authentication](docs/authentication.md).
