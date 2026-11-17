@@ -1,7 +1,8 @@
 # Authentication and authorization — SAM-04
 
 The backend authenticates predefined Coaches and existing Athletes with short-lived JWT access
-tokens. Athlete creation and management belong to SAM-05. There is no public registration API.
+tokens. Athlete creation and management are documented in [SAM-05](athlete-management.md).
+There is no public registration API.
 
 ## Configuration
 
@@ -86,4 +87,4 @@ Tests use a disposable PostgreSQL 17.9 database and a test-only signing key, nev
 MockMvc tests exercise the real bearer filter and signed JWTs; database integration tests verify login,
 deactivation and ownership using persisted Coach/Athlete fixtures. Additional tests cover bad claims,
 signatures, algorithms, configuration, password hashing, role denials, validation and CORS. Existing
-schema tests remain in place. Athlete account creation/management is intentionally absent.
+schema tests remain in place. Athlete management tests are documented in [SAM-05](athlete-management.md).

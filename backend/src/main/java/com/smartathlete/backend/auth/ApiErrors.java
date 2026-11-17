@@ -26,8 +26,13 @@ public class ApiErrors {
     @ExceptionHandler(AccessDeniedException.class)
     ResponseEntity<ErrorBody> forbidden() { return error(403, "Access denied"); }
 
-    @ExceptionHandler({MethodArgumentNotValidException.class, HttpMessageNotReadableException.class})
+    @ExceptionHandler({MethodArgumentNotValidException.class, HttpMessageNotReadableException.class,
+            org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class,
+            jakarta.validation.ConstraintViolationException.class})
     ResponseEntity<ErrorBody> invalidInput() { return error(400, "Invalid request"); }
+
+    @ExceptionHandler(com.smartathlete.backend.athletes.DuplicateEmailException.class)
+    ResponseEntity<ErrorBody> duplicateEmail() { return error(409, "Email is already in use"); }
 
     @ExceptionHandler(ResponseStatusException.class)
     ResponseEntity<ErrorBody> status(ResponseStatusException exception) {

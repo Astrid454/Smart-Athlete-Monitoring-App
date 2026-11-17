@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import java.time.Instant;
 
 @Entity
+@org.hibernate.annotations.DynamicUpdate
 @Table(name = "app_user")
 public class AppUser {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -26,6 +27,29 @@ public class AppUser {
     private Instant createdAt;
 
     protected AppUser() {}
+    public static AppUser athlete(String email, String passwordHash, String fullName, long coachId, short threshold) {
+        AppUser user = new AppUser();
+        user.email = email;
+        user.passwordHash = passwordHash;
+        user.fullName = fullName;
+        user.role = Role.ATHLETE;
+        user.coachId = coachId;
+        user.heartRateThresholdBpm = threshold;
+        user.enabled = true;
+        user.createdAt = Instant.now().truncatedTo(java.time.temporal.ChronoUnit.MICROS);
+        return user;
+    }
+
+    public void updateAthleteProfile(String email, String fullName, short threshold) {
+        if (role != Role.ATHLETE) throw new IllegalStateException("Account is not an Athlete");
+        this.email = email;
+        this.fullName = fullName;
+        this.heartRateThresholdBpm = threshold;
+    }
+
+    public void deactivate() { enabled = false; }
+    public Short getHeartRateThresholdBpm() { return heartRateThresholdBpm; }
+    public Instant getCreatedAt() { return createdAt; }
     public Long getId() { return id; }
     public String getEmail() { return email; }
     public String getPasswordHash() { return passwordHash; }
