@@ -1,59 +1,38 @@
-# Frontend
+# SAM frontend
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 21.2.12.
+Angular 21 standalone application with SCSS, reactive forms, signal-based authentication state and Vitest tests.
 
-## Development server
+## Local development
 
-To start a local development server, run:
+Run `npm ci`, then `npm start` from `frontend`. Open http://localhost:4200.
 
-```bash
-ng serve
-```
+## Demo access (SAM-07)
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+Choose **Use Coach demo** or **Use Athlete demo** on the login page, then sign in.
 
-## Code scaffolding
+| Role | Email | Public demo password |
+| --- | --- | --- |
+| COACH | coach@example.test | SamDemo!2026 |
+| ATHLETE | athlete@example.test | SamDemo!2026 |
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+These are synthetic frontend fixtures, not backend accounts or secrets. No REST calls or JWTs are used.
+Authentication exists only in memory: refreshing the page signs you out. Signing out clears the session.
+Email lookup trims whitespace and ignores case; passwords are preserved exactly.
 
-```bash
-ng generate component component-name
-```
+## Structure and extension points
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+- `core/auth`: user/role models, read-only authentication state, functional guards and the `AUTH_PROVIDER` injection token. Replace the provider for SAM-10 REST integration; backend authorization remains authoritative.
+- `layout`: responsive authenticated shell with role navigation and sign-out.
+- `features/auth`: accessible reactive login form and demo account selection.
+- `features/landing`: Coach (SAM-08) and Athlete (SAM-09) placeholders only.
+- `shared`: branding, route-heading focus and not-found page.
+- `styles/_tokens.scss`: Graphite & Neon Lime theme tokens.
 
-```bash
-ng generate --help
-```
+Routes: `/login`, `/coach`, `/athlete`. Root redirects to the appropriate entry; unknown URLs show a not-found page. Guards redirect guests to login and prevent access to the other role workspace. Return destinations are restricted to the authenticated role landing route.
 
-## Building
+## Verification
 
-To build the project run:
+- `npm test -- --watch=false`: authentication, form, navigation and guard tests.
+- `npm run build`: production build with Angular bundle/style budgets.
 
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+For manual checks, test at desktop and 375px widths, tab through login and mobile navigation, inspect validation/error announcements, toggle password visibility, sign in as each role, try the other role URL, sign out, and refresh a protected page. No end-to-end framework is installed.

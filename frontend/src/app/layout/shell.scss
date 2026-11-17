@@ -1,0 +1,135 @@
+.shell {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: 17rem minmax(0, 1fr);
+}
+.sidebar {
+  padding: 2rem 1.25rem;
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+}
+.nav-content {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  padding-top: 3rem;
+}
+.nav-content > .eyebrow {
+  font-size: 0.65rem;
+  padding: 0 0.75rem;
+}
+nav a {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0.85rem 1rem;
+  border-radius: 0.65rem;
+  color: var(--text);
+  text-decoration: none;
+}
+nav a.active {
+  background: var(--primary);
+  color: var(--background);
+  font-weight: 650;
+}
+.sidebar-note {
+  margin-top: auto;
+  padding: 3rem 0.75rem 1rem;
+  font-size: 0.85rem;
+}
+.sidebar-note .eyebrow {
+  font-size: 0.65rem;
+}
+.logout {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+}
+.workspace {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.topbar {
+  min-height: 6rem;
+  padding: 1rem 2.5rem;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.workspace-label {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.user {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.85rem;
+}
+.user small {
+  display: block;
+  color: var(--muted);
+}
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background: var(--card);
+  color: var(--secondary);
+  font-weight: 700;
+}
+main {
+  padding: clamp(1.25rem, 4vw, 3rem);
+  flex: 1;
+}
+footer {
+  padding: 1rem 2.5rem;
+  font-size: 0.75rem;
+}
+.menu-toggle {
+  display: none;
+}
+@media (max-width: 760px) {
+  .shell {
+    grid-template-columns: 1fr;
+  }
+  .sidebar {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 1rem;
+    padding: 1rem;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .menu-toggle {
+    display: block;
+  }
+  .nav-content {
+    display: none;
+    grid-column: 1 / -1;
+    padding-top: 0.5rem;
+  }
+  .nav-content.open {
+    display: flex;
+  }
+  .sidebar-note {
+    display: none;
+  }
+  .logout {
+    margin-top: 1rem;
+  }
+  .topbar {
+    padding: 1rem;
+    min-height: 5rem;
+    flex-wrap: wrap;
+  }
+  footer {
+    padding: 1rem;
+  }
+}

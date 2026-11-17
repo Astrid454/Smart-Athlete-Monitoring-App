@@ -1,0 +1,151 @@
+.login-layout {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.intro {
+  padding: clamp(2rem, 5vw, 5rem);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: radial-gradient(ellipse at bottom left, #b6ef5512, transparent 65%);
+}
+.intro-copy {
+  max-width: 34rem;
+  padding: 4rem 0;
+}
+.intro-title {
+  font-size: clamp(2.5rem, 4.5vw, 4.5rem);
+}
+.intro-title span {
+  color: var(--primary);
+}
+.intro-copy > p.muted {
+  max-width: 25rem;
+}
+.track {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-top: 3rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.65rem;
+  letter-spacing: 0.1em;
+  color: var(--secondary);
+}
+.intro-footer {
+  font-size: 0.65rem;
+  letter-spacing: 0.15em;
+  margin: 0;
+}
+.login-main {
+  display: grid;
+  align-items: center;
+  justify-items: center;
+  padding: 2rem;
+}
+.login-card {
+  width: 100%;
+  max-width: 29rem;
+}
+h1 {
+  font-size: 2rem;
+  letter-spacing: -0.03em;
+  margin-bottom: 0.5rem;
+}
+form {
+  margin-top: 1.75rem;
+}
+label {
+  display: block;
+  margin: 1rem 0 0.4rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+input {
+  width: 100%;
+  min-height: 2.9rem;
+  border: 1px solid var(--border);
+  border-radius: 0.65rem;
+  padding: 0.7rem 0.9rem;
+  background: var(--background);
+  color: var(--text);
+}
+input[aria-invalid='true'] {
+  border-color: var(--error);
+}
+.password-field {
+  position: relative;
+}
+.password-field input {
+  padding-right: 5rem;
+}
+.password-field button {
+  position: absolute;
+  right: 0.25rem;
+  top: 0.15rem;
+  min-height: 2.5rem;
+  padding: 0.4rem 0.7rem;
+  border: 0;
+  font-size: 0.8rem;
+}
+.field-error {
+  color: var(--error);
+  font-size: 0.85rem;
+  margin: 0.4rem 0;
+}
+.submit {
+  width: 100%;
+  margin-top: 1rem;
+}
+.demo {
+  margin-top: 1.75rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.8rem;
+}
+.demo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.demo-actions button {
+  flex: 1;
+  padding: 0.6rem;
+  font-size: 0.8rem;
+}
+.demo-note {
+  margin: 0.8rem 0 0;
+  overflow-wrap: anywhere;
+}
+.account-note {
+  font-size: 0.75rem;
+  margin: 1.5rem 0 0;
+}
+@media (max-width: 850px) {
+  .login-layout {
+    grid-template-columns: 1fr;
+  }
+  .intro {
+    padding: 1.5rem;
+  }
+  .intro-copy,
+  .intro-footer {
+    display: none;
+  }
+  .login-main {
+    padding: 0.5rem 1rem 2rem;
+  }
+}
+
+.intro-title {
+  line-height: 1.15;
+  letter-spacing: -0.04em;
+}
+
+// Retain route-heading focus for assistive technology without a decorative outline.
+// Interactive elements continue to use the global :focus-visible indicator.
+h1[appRouteFocus]:focus {
+  outline: none;
+}

@@ -1,0 +1,57 @@
+<a class="skip-link" href="#main-content">Skip to main content</a>
+@if (auth.user(); as user) {
+  <div class="shell">
+    <aside class="sidebar">
+      <app-brand />
+      <button
+        #menuButton
+        class="menu-toggle"
+        type="button"
+        (click)="menuOpen.set(!menuOpen())"
+        [attr.aria-expanded]="menuOpen()"
+        aria-controls="workspace-nav"
+      >
+        Menu
+      </button>
+      <div
+        id="workspace-nav"
+        class="nav-content"
+        [class.open]="menuOpen()"
+        (keydown.escape)="menuOpen.set(false); menuButton.focus()"
+      >
+        <p class="eyebrow">{{ user.role === 'COACH' ? 'Coach workspace' : 'Athlete workspace' }}</p>
+        <nav aria-label="Main navigation">
+          <a
+            [routerLink]="homeFor(user.role)"
+            routerLinkActive="active"
+            ariaCurrentWhenActive="page"
+            (click)="menuOpen.set(false)"
+            ><span aria-hidden="true">↗</span
+            >{{ user.role === 'COACH' ? 'Coach dashboard' : 'My dashboard' }}</a
+          >
+        </nav>
+        <div class="sidebar-note">
+          <span class="eyebrow">Built for progress</span>
+          <p class="muted">One workspace.<br />Every training journey.</p>
+        </div>
+        <button class="logout" type="button" (click)="logout()">
+          Sign out <span aria-hidden="true">↗</span>
+        </button>
+      </div>
+    </aside>
+    <div class="workspace">
+      <header class="topbar">
+        <span class="workspace-label">Training workspace</span>
+        <div class="user">
+          <span class="avatar" aria-hidden="true">{{ user.fullName.charAt(0) }}</span
+          ><span
+            >{{ user.fullName
+            }}<small>{{ user.role === 'COACH' ? 'Coach' : 'Athlete' }}</small></span
+          >
+        </div>
+      </header>
+      <main id="main-content" tabindex="-1"><router-outlet /></main>
+      <footer class="muted">Demo workspace · In-memory session · Refreshing signs you out</footer>
+    </div>
+  </div>
+}
