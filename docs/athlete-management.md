@@ -60,7 +60,7 @@ it. Disabled accounts retain their email reservation. Login and subsequent authe
 previously issued JWTs are rejected through SAM-04's existing current-account checks.
 
 No reactivation or password reset workflow is introduced. Training session behavior, session threshold
-snapshots, and integration of account deactivation with training commands belong to SAM-06.
+snapshots, and deactivation policy are documented in [SAM-06](training-session-core.md).
 
 ## Errors and tests
 

@@ -6,3 +6,5 @@ Local PostgreSQL, Flyway migrations, and database tests: [database setup](docs/d
 JWT authentication, predefined Coach setup, and ownership checks: [authentication](docs/authentication.md).
 
 Coach-managed Athlete accounts and self-profile access: [Athlete management](docs/athlete-management.md).
+
+Training lifecycle, intensity, duration and commands: [Training session core](docs/training-session-core.md).

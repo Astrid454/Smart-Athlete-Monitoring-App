@@ -21,17 +21,19 @@ import static com.smartathlete.backend.athletes.AthleteDtos.*;
 @Validated
 @EnableConfigurationProperties(ThresholdSettings.class)
 public class AthleteService {
+    private final UserLock userLock;
     private final AppUserRepository users;
     private final AthleteAuthorization authorization;
     private final PasswordEncoder passwords;
     private final ThresholdSettings thresholds;
 
     public AthleteService(AppUserRepository users, AthleteAuthorization authorization,
-                          PasswordEncoder passwords, ThresholdSettings thresholds) {
+                          PasswordEncoder passwords, ThresholdSettings thresholds, UserLock userLock) {
         this.users = users;
         this.authorization = authorization;
         this.passwords = passwords;
         this.thresholds = thresholds;
+        this.userLock = userLock;
     }
 
     @Transactional
@@ -85,7 +87,7 @@ public class AthleteService {
     @PreAuthorize("hasRole('COACH')")
     public void deactivate(long id) {
         authorization.requireCoachAccess(id);
-        find(id).deactivate();
+        userLock.acquire(id).deactivate();
     }
 
     private AppUser find(long id) {
