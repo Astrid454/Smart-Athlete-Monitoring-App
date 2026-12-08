@@ -1,0 +1,84 @@
+<a routerLink="/coach/athletes">Back to athletes</a>
+<header class="page-header"><h1 appRouteFocus>Athlete profile</h1></header>
+<app-load-state
+  subject="athlete profile"
+  [loading]="overview.isLoading()"
+  [failed]="!!overview.error()"
+  (retry)="overview.reload()"
+/>
+@if (!overview.isLoading() && overview.hasValue()) {
+  @if (athlete(); as profile) {
+    <section class="card">
+      <h2 tabindex="-1" #profileHeading>{{ profile.fullName }}</h2>
+      <dl class="facts">
+        <div>
+          <dt>Email</dt>
+          <dd>{{ profile.email }}</dd>
+        </div>
+        <div>
+          <dt>Sport (demo)</dt>
+          <dd>{{ sports.get(profile.id) || 'Unspecified' }}</dd>
+        </div>
+        <div>
+          <dt>Heart-rate threshold</dt>
+          <dd>{{ profile.heartRateThresholdBpm }} bpm</dd>
+        </div>
+        <div>
+          <dt>Account</dt>
+          <dd>
+            <span class="status" [class.enabled]="profile.enabled">{{
+              profile.enabled ? 'Active' : 'Deactivated'
+            }}</span>
+          </dd>
+        </div>
+        <div>
+          <dt>Training</dt>
+          <dd>
+            <span class="status" [class.training]="training() === 'Active'">{{ training() }}</span>
+          </dd>
+        </div>
+      </dl>
+      <p class="feedback" role="status">{{ feedback() }}</p>
+      <div class="actions">
+        <a class="button primary" routerLink="edit">Edit athlete</a>
+        <a class="button" routerLink="monitoring">Monitoring</a>
+        @if (profile.enabled) {
+          <button type="button" #deactivateButton (click)="open(confirmation)">
+            Deactivate account
+          </button>
+          <dialog
+            class="card"
+            #confirmation
+            aria-labelledby="confirm-title"
+            aria-describedby="confirm-description"
+            (cancel)="pending() && $event.preventDefault()"
+            (close)="deactivated() !== profile.id && deactivateButton.focus()"
+          >
+            <h2 id="confirm-title">Deactivate {{ profile.fullName }}?</h2>
+            <p id="confirm-description">
+              The account will be marked deactivated. Its profile stays in your list.
+            </p>
+            @if (error()) {
+              <p class="error" role="alert">{{ error() }}</p>
+            }
+            <div class="actions">
+              <button type="button" autofocus [disabled]="pending()" (click)="confirmation.close()">
+                Cancel
+              </button>
+              <button
+                class="primary"
+                type="button"
+                [disabled]="pending()"
+                (click)="deactivate(profile, confirmation, profileHeading)"
+              >
+                {{ pending() ? 'Deactivating…' : 'Confirm deactivation' }}
+              </button>
+            </div>
+          </dialog>
+        }
+      </div>
+    </section>
+  } @else {
+    <p class="card">This athlete is unavailable.</p>
+  }
+}

@@ -14,10 +14,9 @@ export const routes: Routes = [
     children: [
       {
         path: 'coach',
-        title: 'Coach workspace | SAM',
         canActivate: [roleGuard],
         data: { role: 'COACH' },
-        loadComponent: () => import('./features/landing/landing').then((m) => m.Landing),
+        loadChildren: () => import('./features/coach/coach.routes').then((m) => m.coachRoutes),
       },
       {
         path: 'athlete',

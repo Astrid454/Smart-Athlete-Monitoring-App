@@ -24,11 +24,21 @@
           <a
             [routerLink]="homeFor(user.role)"
             routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: true }"
             ariaCurrentWhenActive="page"
             (click)="menuOpen.set(false)"
             ><span aria-hidden="true">↗</span
             >{{ user.role === 'COACH' ? 'Coach dashboard' : 'My dashboard' }}</a
           >
+          @if (user.role === 'COACH') {
+            <a
+              routerLink="/coach/athletes"
+              routerLinkActive="active"
+              ariaCurrentWhenActive="page"
+              (click)="menuOpen.set(false)"
+              >Athletes</a
+            >
+          }
         </nav>
         <div class="sidebar-note">
           <span class="eyebrow">Built for progress</span>
