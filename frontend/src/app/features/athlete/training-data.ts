@@ -21,13 +21,8 @@ export interface TrainingSession {
   readonly measurements: readonly Measurement[];
 }
 
-export interface TrainingProfile {
-  readonly heartRateThresholdBpm: number;
-}
-
 export interface TrainingData {
   readonly session: Signal<TrainingSession | null>;
-  profile(): Promise<TrainingProfile>;
   start(intensity: Intensity): Promise<void>;
   pause(): Promise<void>;
   resume(): Promise<void>;

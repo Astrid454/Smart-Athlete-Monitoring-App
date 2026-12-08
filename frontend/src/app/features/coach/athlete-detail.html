@@ -2,11 +2,12 @@
 <header class="page-header"><h1 appRouteFocus>Athlete profile</h1></header>
 <app-load-state
   subject="athlete profile"
-  [loading]="overview.isLoading()"
-  [failed]="!!overview.error()"
-  (retry)="overview.reload()"
+  [loading]="profile.isLoading()"
+  [failed]="!!profile.error()"
+  [message]="loadError()"
+  (retry)="profile.reload()"
 />
-@if (!overview.isLoading() && overview.hasValue()) {
+@if (!profile.isLoading() && profile.hasValue()) {
   @if (athlete(); as profile) {
     <section class="card">
       <h2 tabindex="-1" #profileHeading>{{ profile.fullName }}</h2>
@@ -14,10 +15,6 @@
         <div>
           <dt>Email</dt>
           <dd>{{ profile.email }}</dd>
-        </div>
-        <div>
-          <dt>Sport (demo)</dt>
-          <dd>{{ sports.get(profile.id) || 'Unspecified' }}</dd>
         </div>
         <div>
           <dt>Heart-rate threshold</dt>
@@ -29,12 +26,6 @@
             <span class="status" [class.enabled]="profile.enabled">{{
               profile.enabled ? 'Active' : 'Deactivated'
             }}</span>
-          </dd>
-        </div>
-        <div>
-          <dt>Training</dt>
-          <dd>
-            <span class="status" [class.training]="training() === 'Active'">{{ training() }}</span>
           </dd>
         </div>
       </dl>

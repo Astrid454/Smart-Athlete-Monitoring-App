@@ -10,9 +10,9 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { RouteFocus } from '../../shared/route-focus';
-import { AthleteProfile, COACH_DATA } from './coach-data';
-import { routeAthleteId, signedInCoachId, trainingStatus } from './coach-view';
-import { DemoSports } from './demo-sports';
+import { AthleteApi, AthleteProfile } from '../../core/api/athlete-api';
+import { apiErrorMessage } from '../../core/api/api-error';
+import { routeAthleteId } from './coach-view';
 import { LoadState } from '../../shared/load-state';
 
 @Component({
@@ -30,24 +30,20 @@ import { LoadState } from '../../shared/load-state';
   `,
 })
 export class AthleteDetail {
-  private readonly data = inject(COACH_DATA);
+  private readonly data = inject(AthleteApi);
   private readonly injector = inject(Injector);
-  private readonly coachId = signedInCoachId();
   readonly athleteId = routeAthleteId();
-  readonly sports = inject(DemoSports);
-  readonly overview = resource({
+  readonly profile = resource({
     params: () => this.athleteId(),
-    loader: () => this.data.overview(this.coachId),
+    loader: ({ params }) => (params === null ? Promise.resolve(null) : this.data.profile(params)),
   });
+  readonly loadError = computed(() =>
+    apiErrorMessage(this.profile.error(), 'Could not load the athlete profile. Please try again.'),
+  );
   readonly deactivated = signal<number | null>(null);
   readonly athlete = computed(() => {
-    const athlete = this.overview.value()?.athletes.find(({ id }) => id === this.athleteId());
+    const athlete = this.profile.value();
     return athlete && this.deactivated() === athlete.id ? { ...athlete, enabled: false } : athlete;
-  });
-  readonly training = computed(() => {
-    const athlete = this.athlete();
-    const overview = this.overview.value();
-    return athlete && overview ? trainingStatus(overview, athlete.id) : 'No session';
   });
   private readonly saved = inject(Location).getState() as {
     athleteSaved?: number;
@@ -77,12 +73,12 @@ export class AthleteDetail {
     this.pending.set(true);
     this.error.set('');
     try {
-      await this.data.deactivate(this.coachId, athlete.id);
+      await this.data.deactivate(athlete.id);
       this.deactivated.set(athlete.id);
       if (dialog.open) dialog.close();
       afterNextRender(() => heading.focus(), { injector: this.injector });
-    } catch {
-      this.error.set('Could not deactivate the account. Please try again.');
+    } catch (error) {
+      this.error.set(apiErrorMessage(error, 'Could not deactivate the account. Please try again.'));
     } finally {
       this.pending.set(false);
     }

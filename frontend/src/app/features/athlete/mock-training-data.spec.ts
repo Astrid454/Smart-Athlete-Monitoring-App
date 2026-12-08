@@ -1,6 +1,8 @@
+﻿import { provideRouter } from '@angular/router';
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
-import { AuthService, DEMO_PASSWORD } from '../../core/auth/auth';
+import { AuthService } from '../../core/auth/auth';
+import { provideTestAuth, testPassword } from '../../testing/auth-fixture';
 import { MockTrainingData } from './mock-training-data';
 
 describe('MockTrainingData', () => {
@@ -8,10 +10,12 @@ describe('MockTrainingData', () => {
   let auth: AuthService;
 
   beforeEach(async () => {
+    sessionStorage.clear();
+    TestBed.configureTestingModule({ providers: [provideRouter([]), provideTestAuth()] });
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-01-01T10:00:00Z'));
     auth = TestBed.inject(AuthService);
-    await auth.login('athlete@example.test', DEMO_PASSWORD);
+    await auth.login('athlete@example.test', testPassword);
     data = TestBed.inject(MockTrainingData);
   });
 
@@ -94,7 +98,7 @@ describe('MockTrainingData', () => {
     TestBed.tick();
     expect(data.session()).toBeNull();
     await expect(data.start('WALKING')).rejects.toThrow();
-    await auth.login('athlete@example.test', DEMO_PASSWORD);
+    await auth.login('athlete@example.test', testPassword);
     expect(data.session()).toBeNull();
   });
 });

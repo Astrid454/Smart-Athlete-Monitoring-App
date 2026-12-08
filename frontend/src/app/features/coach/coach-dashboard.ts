@@ -1,41 +1,30 @@
-import { DatePipe } from '@angular/common';
-import { Component, computed, inject, resource } from '@angular/core';
+﻿import { Component, computed, inject, resource } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { RouteFocus } from '../../shared/route-focus';
-import { COACH_DATA } from './coach-data';
-import { recentAlerts, signedInCoachId } from './coach-view';
+import { AthleteApi } from '../../core/api/athlete-api';
+import { apiErrorMessage } from '../../core/api/api-error';
 import { LoadState } from '../../shared/load-state';
+import { RouteFocus } from '../../shared/route-focus';
 import { SummaryCard } from './summary-card';
+import { monitoringPreview } from './monitoring-preview';
 
 @Component({
-  imports: [DatePipe, RouterLink, RouteFocus, LoadState, SummaryCard],
+  imports: [RouterLink, RouteFocus, LoadState, SummaryCard],
   templateUrl: './coach-dashboard.html',
   styleUrl: './coach.scss',
 })
 export class CoachDashboard {
-  private readonly data = inject(COACH_DATA);
-  private readonly coachId = signedInCoachId();
-  readonly overview = resource({ loader: () => this.data.overview(this.coachId) });
-  readonly enabledCount = computed(
-    () => this.overview.value()?.athletes.filter((athlete) => athlete.enabled).length ?? 0,
+  private readonly api = inject(AthleteApi);
+  readonly overview = resource({
+    loader: async () => {
+      const [enabled, disabled] = await Promise.all([
+        this.api.list(0, 1, true),
+        this.api.list(0, 1, false),
+      ]);
+      return { enabled: enabled.totalElements, disabled: disabled.totalElements };
+    },
+  });
+  readonly error = computed(() =>
+    apiErrorMessage(this.overview.error(), 'Could not load the dashboard. Please try again.'),
   );
-  readonly activeSessions = computed(() => {
-    const overview = this.overview.value();
-    return (
-      overview?.athletes.filter((athlete) =>
-        overview.sessions.some(
-          (session) => session.athleteId === athlete.id && session.status === 'Active',
-        ),
-      ) ?? []
-    );
-  });
-  readonly alerts = computed(() => {
-    const overview = this.overview.value();
-    if (!overview) return [];
-    const names = new Map(overview.athletes.map((athlete) => [athlete.id, athlete.fullName]));
-    return recentAlerts(overview.alerts).map((alert) => ({
-      ...alert,
-      name: names.get(alert.athleteId),
-    }));
-  });
+  readonly preview = monitoringPreview;
 }

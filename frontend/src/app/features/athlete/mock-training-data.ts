@@ -63,13 +63,6 @@ export class MockTrainingData implements TrainingData {
     });
   }
 
-  async profile() {
-    const user = this.requireAthlete();
-    await new Promise<void>((resolve) => setTimeout(resolve, 180));
-    if (this.auth.user() !== user) throw new Error('Athlete profile is unavailable.');
-    return { heartRateThresholdBpm: 170 };
-  }
-
   async start(intensity: Intensity): Promise<void> {
     const user = this.requireAthlete();
     this.requireIntensity(intensity);

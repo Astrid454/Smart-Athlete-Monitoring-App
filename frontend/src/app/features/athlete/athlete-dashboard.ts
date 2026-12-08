@@ -1,6 +1,7 @@
-import { Component, inject, resource } from '@angular/core';
+import { Component, computed, inject, resource } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { AuthService } from '../../core/auth/auth';
+import { AthleteApi } from '../../core/api/athlete-api';
+import { apiErrorMessage } from '../../core/api/api-error';
 import { LoadState } from '../../shared/load-state';
 import { RouteFocus } from '../../shared/route-focus';
 import { TRAINING_DATA } from './training-data';
@@ -12,8 +13,10 @@ import { TrainingMetrics } from './training-metrics';
   styleUrl: './athlete.scss',
 })
 export class AthleteDashboard {
-  private readonly data = inject(TRAINING_DATA);
-  readonly user = inject(AuthService).user;
-  readonly profile = resource({ loader: () => this.data.profile() });
-  readonly session = this.data.session;
+  private readonly api = inject(AthleteApi);
+  readonly profile = resource({ loader: () => this.api.self() });
+  readonly error = computed(() =>
+    apiErrorMessage(this.profile.error(), 'Could not load athlete profile. Please try again.'),
+  );
+  readonly session = inject(TRAINING_DATA).session;
 }

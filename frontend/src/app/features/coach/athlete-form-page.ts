@@ -2,8 +2,9 @@ import { Component, computed, inject, resource } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { RouteFocus } from '../../shared/route-focus';
 import { AthleteForm } from './athlete-form';
-import { COACH_DATA } from './coach-data';
-import { routeAthleteId, signedInCoachId } from './coach-view';
+import { AthleteApi } from '../../core/api/athlete-api';
+import { apiErrorMessage } from '../../core/api/api-error';
+import { routeAthleteId } from './coach-view';
 import { LoadState } from '../../shared/load-state';
 
 @Component({
@@ -21,6 +22,7 @@ import { LoadState } from '../../shared/load-state';
         subject="athlete profile"
         [loading]="profile.isLoading()"
         [failed]="!!profile.error()"
+        [message]="error()"
         (retry)="profile.reload()"
       />
       @if (!profile.isLoading() && profile.hasValue()) {
@@ -35,14 +37,16 @@ import { LoadState } from '../../shared/load-state';
 })
 export class AthleteFormPage {
   private readonly router = inject(Router);
-  private readonly data = inject(COACH_DATA);
-  private readonly coachId = signedInCoachId();
+  private readonly data = inject(AthleteApi);
   readonly athleteId = routeAthleteId();
   readonly isEditing = computed(() => this.athleteId() !== null);
   readonly profile = resource({
     params: () => this.athleteId() ?? undefined,
-    loader: ({ params }) => this.data.profile(this.coachId, params),
+    loader: ({ params }) => this.data.profile(params),
   });
+  readonly error = computed(() =>
+    apiErrorMessage(this.profile.error(), 'Could not load the athlete profile. Please try again.'),
+  );
 
   showProfile(id: number, created: boolean): void {
     void this.router.navigate(['/coach/athletes', id], { state: { athleteSaved: id, created } });

@@ -1,54 +1,25 @@
-# SAM frontend
+﻿# SAM frontend
 
-Angular 21 standalone application with SCSS, reactive forms, signal-based authentication state and Vitest tests.
+Angular 21 standalone application with SCSS, reactive forms, signal-based authentication state, and Vitest tests.
 
 ## Local development
 
-Run `npm ci`, then `npm start` from `frontend`. Open http://localhost:4200.
+1. Start PostgreSQL and Spring Boot using the [database setup](../docs/database-setup.md). Configure a signing key and provision a Coach using the [authentication guide](../docs/authentication.md).
+2. Run `npm ci` and `npm start` from `frontend/`, then open http://localhost:4200. Angular proxies `/api` to Spring Boot at `http://localhost:8080`. Set the proxy target in `proxy.conf.json` if Spring Boot uses another address.
+3. Sign in with the provisioned Coach and create an Athlete from **Athletes → Add athlete**. The Athlete can then sign in with the initial password.
 
-## Demo access (SAM-07)
+For production, serve the SPA over HTTPS, route `/api` to Spring Boot on the same origin, and fall back to `index.html` for Angular routes. The application uses the production or development API base in `src/environments/`. If deploying to different origins, set the relevant API base to the full backend URL ending in `/api` and configure Spring's `CORS_ALLOWED_ORIGINS` with the exact frontend origin. API base URLs are public build configuration.
 
-Choose **Use Coach demo** or **Use Athlete demo** on the login page, then sign in.
+## Authentication and athlete data
 
-| Role | Email | Public demo password |
-| --- | --- | --- |
-| COACH | coach@example.test | SamDemo!2026 |
-| ATHLETE | athlete@example.test | SamDemo!2026 |
+Spring Boot returns a short-lived access token at sign-in. Angular stores the token and its expiry in `sessionStorage` and validates a stored session with `GET /api/auth/me` when the SPA opens. A workspace opens only after the backend confirms the identity. Reloading in the same tab can restore a valid session, and a temporary connection failure allows the user to retry. Expiry and a protected `401` clear the current session. Logout clears local state, and Spring Boot has no logout endpoint, refresh token, or per-token revocation. A copied token can remain usable until expiry while the account is enabled.
 
-These are synthetic frontend fixtures, not backend accounts or secrets. No REST calls or JWTs are used.
-Authentication exists only in memory: refreshing the page signs you out. Signing out clears the session.
-Email lookup trims whitespace and ignores case; passwords are preserved exactly.
+`sessionStorage` is readable by JavaScript running on the frontend origin, so an XSS vulnerability could expose the token. Use HTTPS in deployed environments and keep access tokens, passwords, and authorization headers out of logs, diagnostics, and source control. When browser storage is unavailable, the current page can use its in-memory session and a reload requires sign-in.
 
-## Structure and extension points
-
-- `core/auth`: user/role models, read-only authentication state, functional guards and the `AUTH_PROVIDER` injection token. Replace the provider for SAM-10 REST integration; backend authorization remains authoritative.
-- `layout`: responsive authenticated shell with role navigation and sign-out.
-- `features/auth`: accessible reactive login form and demo account selection.
-- `features/coach`: Coach Dashboard, athlete list and search, profiles, create/edit form, deactivation confirmation, and monitoring preview.
-- `features/landing`: Athlete Dashboard placeholder for SAM-09.
-- `shared`: branding, route-heading focus and not-found page.
-- `styles/_tokens.scss`: Graphite & Neon Lime theme tokens.
-
-Root redirects to the appropriate workspace. Guards redirect guests to `/login` and prevent access to the other role workspace. After login, the existing sign-in flow opens the authenticated role's home page. Unknown routes show a not-found page.
-
-## Coach demo (SAM-08)
-
-| Route | Screen |
-| --- | --- |
-| `/coach` | Assigned athlete counts, active sessions, and alerts from the last 24 hours |
-| `/coach/athletes` | Assigned athlete list with case-insensitive search by name or demo sport |
-| `/coach/athletes/new` | Add athlete |
-| `/coach/athletes/:id` | Profile, account and training status, and deactivation confirmation |
-| `/coach/athletes/:id/edit` | Edit profile and heart-rate threshold |
-| `/coach/athletes/:id/monitoring` | Mock training status and recent heart-rate alerts |
-
-Athlete changes last until the app reloads. A deactivated profile remains visible and editable, and its mock training status is preserved. Creation and deactivation affect the mock coach workspace only; the fixed SAM-07 demo sign-ins are independent of these records.
-
-For SAM-10, replace the `COACH_DATA` provider in `coach.routes.ts` with an implementation backed by REST. The mock provider simulates asynchronous operations, and sport lives in the separate `DemoSports` presentation service. The monitoring page uses sample data.
+The Coach sees PostgreSQL-backed athlete counts and profiles. The list is paginated by the server, with case-insensitive name filtering on the displayed page. Deactivation keeps the profile visible to its Coach and blocks the Athlete's authentication and subsequent requests. The Athlete dashboard uses `GET /api/athletes/me`. See [the Athlete Management contract](../docs/athlete-management.md) for request fields and threshold configuration. Coach monitoring is a standalone demo preview. My Training uses the [in-memory simulation](../docs/athlete-training-ui.md).
 
 ## Verification
 
-- `npm test -- --watch=false`: authentication, guard, dashboard, search, form, profile, monitoring, and deactivation tests.
-- `npm run build`: production build with Angular bundle/style budgets.
-
-For manual checks, test at desktop and 375px widths, tab through login and mobile navigation, inspect validation/error announcements, toggle password visibility, sign in as each role, try the other role URL, sign out, and refresh a protected page. No end-to-end framework is installed.
+- From `frontend/`, run `npm test -- --watch=false` and `npm run build -- --configuration production`.
+- From `backend/`, run `.\mvnw.cmd verify` on Windows with Docker running. Testcontainers provides disposable PostgreSQL.
+- With a dedicated test database, verify both roles in a browser. Create, edit and deactivate an Athlete, reload a protected route with a valid session, verify the Athlete reads the updated profile, and check that deactivation prevents session restoration. Use a second Coach to confirm the first Coach's profiles are unavailable. Create more than 20 Athletes to verify the next page and its local filter.
