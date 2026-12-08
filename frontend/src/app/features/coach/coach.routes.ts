@@ -1,11 +1,8 @@
 import { Routes } from '@angular/router';
-import { COACH_DATA } from './coach-data';
-import { MockCoachData } from './mock-coach-data';
 
 export const coachRoutes: Routes = [
   {
     path: '',
-    providers: [{ provide: COACH_DATA, useExisting: MockCoachData }],
     children: [
       {
         path: '',

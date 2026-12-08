@@ -7,18 +7,21 @@
   subject="athlete profile"
   [loading]="profile.isLoading()"
   [failed]="!!profile.error()"
+  [message]="error()"
   (retry)="profile.reload()"
 />
-@if (profile.hasValue() && user(); as athlete) {
+@if (profile.hasValue()) {
+  @let athlete = profile.value();
   <section class="card">
     <h2>{{ athlete.fullName }}</h2>
     <p class="muted">{{ athlete.email }}</p>
-    <p>Heart-rate threshold · {{ profile.value().heartRateThresholdBpm }} BPM</p>
+    <p>Heart-rate threshold · {{ athlete.heartRateThresholdBpm }} BPM</p>
   </section>
 }
 
 <section aria-labelledby="performance-title">
   <h2 id="performance-title">Training overview</h2>
+  <p class="muted">Demo training session · Simulated measurements</p>
   @if (session(); as current) {
     <p class="session-status" [class.active]="current.state === 'ACTIVE'">
       {{ current.state }} · {{ current.intensity }}

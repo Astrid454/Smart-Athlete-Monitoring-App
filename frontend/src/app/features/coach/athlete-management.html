@@ -1,17 +1,21 @@
-<header class="page-header">
+﻿<header class="page-header">
   <h1 appRouteFocus>Athletes</h1>
   <a class="button primary" routerLink="new">Add athlete</a>
 </header>
 <app-load-state
   subject="athletes"
-  [loading]="overview.isLoading()"
-  [failed]="!!overview.error()"
-  (retry)="overview.reload()"
+  [loading]="athletes.isLoading()"
+  [failed]="!!athletes.error()"
+  [message]="error()"
+  (retry)="athletes.reload()"
 />
-@if (!overview.isLoading() && overview.hasValue()) {
-  @if (overview.value().athletes.length) {
+@if (!athletes.isLoading() && athletes.hasValue()) {
+  @let result = athletes.value();
+  @if (result.totalElements === 0) {
+    <p class="card">No athletes assigned yet. Add an athlete to get started.</p>
+  } @else {
     <div class="field search">
-      <label for="athlete-search">Search by name or sport</label>
+      <label for="athlete-search">Filter this page by name</label>
       <input
         #searchInput
         id="athlete-search"
@@ -20,15 +24,32 @@
         (input)="search.set(searchInput.value)"
       />
     </div>
-    <p class="muted" role="status">
-      {{ rows().length }} {{ rows().length === 1 ? 'athlete found' : 'athletes found' }}
-    </p>
     @if (rows().length) {
       <app-athlete-list [rows]="rows()" />
     } @else {
-      <p class="card">No athletes match your search.</p>
+      <p class="card">No athletes match this filter on the current page.</p>
     }
-  } @else {
-    <p class="card">No athletes assigned yet. Add an athlete to get started.</p>
   }
+}
+@let result = pagination();
+@if (result && result.totalPages > 1) {
+  <nav class="actions" aria-label="Athlete pages">
+    <button
+      type="button"
+      [attr.aria-disabled]="result.page === 0 || athletes.isLoading()"
+      (click)="changePage(result.page - 1)"
+    >
+      Previous
+    </button>
+    <p class="muted" role="status">
+      Page {{ result.page + 1 }} of {{ result.totalPages }} · {{ result.totalElements }} athletes
+    </p>
+    <button
+      type="button"
+      [attr.aria-disabled]="result.page + 1 >= result.totalPages || athletes.isLoading()"
+      (click)="changePage(result.page + 1)"
+    >
+      Next
+    </button>
+  </nav>
 }

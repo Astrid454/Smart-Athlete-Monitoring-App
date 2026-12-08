@@ -1,5 +1,7 @@
-<a class="skip-link" href="#main-content">Skip to main content</a>
 @if (auth.user(); as user) {
+  <a class="skip-link" href="#main-content" (click)="$event.preventDefault(); content.focus()">
+    Skip to main content
+  </a>
   <div class="shell">
     <aside class="sidebar">
       <app-brand />
@@ -68,8 +70,9 @@
           >
         </div>
       </header>
-      <main id="main-content" tabindex="-1"><router-outlet /></main>
-      <footer class="muted">Demo workspace · In-memory session · Refreshing signs you out</footer>
+      <main #content id="main-content" tabindex="-1">
+        <router-outlet (activate)="content.scrollTop = 0" />
+      </main>
     </div>
   </div>
 }

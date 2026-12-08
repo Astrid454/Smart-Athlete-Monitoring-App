@@ -1,12 +1,14 @@
-import { signal } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
+﻿import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from '../../app.routes';
-import { AuthService, DEMO_PASSWORD } from '../../core/auth/auth';
+import { AuthService } from '../../core/auth/auth';
+import { provideTestAuth, testPassword } from '../../testing/auth-fixture';
+import { provideTestAthletes } from '../../testing/athlete-fixture';
 import { MockTrainingData } from './mock-training-data';
 import { TrainingChart } from './training-chart';
-import { TrainingSession } from './training-data';
+import { AthleteApi } from '../../core/api/athlete-api';
+import { athleteProfile } from '../../testing/athlete-fixture';
 
 function button(harness: RouterTestingHarness, label: string): HTMLButtonElement | undefined {
   return Array.from(harness.routeNativeElement!.querySelectorAll('button')).find(
@@ -15,20 +17,25 @@ function button(harness: RouterTestingHarness, label: string): HTMLButtonElement
 }
 
 describe('Athlete workspace', () => {
-  beforeEach(() => TestBed.configureTestingModule({ providers: [provideRouter(routes)] }));
+  beforeEach(() => {
+    sessionStorage.clear();
+    TestBed.configureTestingModule({
+      providers: [provideRouter(routes), provideTestAuth(), provideTestAthletes()],
+    });
+  });
 
   it('protects the training route for guests and coaches', async () => {
     const harness = await RouterTestingHarness.create('/athlete/training');
     const router = TestBed.inject(Router);
     expect(router.url).toBe('/login?returnUrl=%2Fathlete%2Ftraining');
 
-    await TestBed.inject(AuthService).login('coach@example.test', DEMO_PASSWORD);
+    await TestBed.inject(AuthService).login('coach@example.test', testPassword);
     await harness.navigateByUrl('/athlete/training');
     expect(router.url).toBe('/coach');
   });
 
   it('shares a session between routes and renders controls and the summary', async () => {
-    await TestBed.inject(AuthService).login('athlete@example.test', DEMO_PASSWORD);
+    await TestBed.inject(AuthService).login('athlete@example.test', testPassword);
     const harness = await RouterTestingHarness.create('/athlete/training');
     const data = TestBed.inject(MockTrainingData);
 
@@ -67,22 +74,21 @@ describe('Athlete workspace', () => {
   });
 
   it('offers retry after a failed profile load', async () => {
-    TestBed.overrideProvider(MockTrainingData, {
+    TestBed.overrideProvider(AthleteApi, {
       useValue: {
-        session: signal<TrainingSession | null>(null),
-        profile: (() => {
+        self: (() => {
           let fail = true;
           return async () => {
             if (fail) {
               fail = false;
               throw new Error('Unavailable');
             }
-            return { heartRateThresholdBpm: 170 };
+            return athleteProfile;
           };
         })(),
       },
     });
-    await TestBed.inject(AuthService).login('athlete@example.test', DEMO_PASSWORD);
+    await TestBed.inject(AuthService).login('athlete@example.test', testPassword);
     const harness = await RouterTestingHarness.create('/athlete');
     await harness.fixture.whenStable();
     expect(harness.routeNativeElement?.querySelector('[role=alert]')?.textContent).toContain(

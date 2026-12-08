@@ -4,6 +4,7 @@
 
 <section class="card" aria-labelledby="session-title">
   <h2 id="session-title">Training session</h2>
+  <p class="muted">Demo training session · Simulated measurements</p>
   <p class="session-status" [class.active]="state() === 'ACTIVE'" role="status">
     {{ state() ?? 'No session' }}
     @if (state() === 'COMPLETED') {

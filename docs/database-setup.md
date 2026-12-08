@@ -18,8 +18,8 @@ Copy-Item .env.example .env
 
 Edit the ignored `.env` file and fill in `DB_USERNAME` and `DB_PASSWORD` with your own local credentials.
 Use a strong local password; do not commit it. If it contains `$`, wrap the value in single quotes in `.env`
-to prevent Compose interpolation. `DB_NAME` defaults to `sam`, and `DB_PORT` to `5432`.
-If port 5432 is occupied, change `DB_PORT` and use the matching port in the backend JDBC URL.
+to prevent Compose interpolation. `DB_NAME` defaults to `sam`, and the host `DB_PORT` to `5433`.
+If port 5433 is occupied, change `DB_PORT` and use the matching port in the backend JDBC URL.
 
 ```powershell
 docker compose up -d --wait db
@@ -37,7 +37,7 @@ configuration, supply these environment variables using the same credentials as 
 
 | Variable | Value |
 | --- | --- |
-| `DB_URL` | `jdbc:postgresql://localhost:5432/sam` (adapt port/name if changed) |
+| `DB_URL` | `jdbc:postgresql://localhost:5433/sam` (adapt port/name if changed) |
 | `DB_USERNAME` | Your `.env` username |
 | `DB_PASSWORD` | Your `.env` password |
 

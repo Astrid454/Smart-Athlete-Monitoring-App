@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthService, homeFor } from '../core/auth/auth';
 import { Brand } from './brand';
@@ -11,8 +11,8 @@ import { RouteFocus } from './route-focus';
       <p class="eyebrow">404 · Page not found</p>
       <h1 appRouteFocus>Let’s get you back on track.</h1>
       <p class="muted">The page you’re looking for doesn’t exist.</p>
-      <a class="button primary" [routerLink]="destination">{{
-        auth.authenticated() ? 'Back to workspace' : 'Back to sign in'
+      <a class="button primary" [routerLink]="destination()">{{
+        auth.user() ? 'Back to workspace' : 'Back to sign in'
       }}</a>
     </main>`,
   styles: `
@@ -28,5 +28,12 @@ import { RouteFocus } from './route-focus';
 })
 export class NotFound {
   readonly auth = inject(AuthService);
-  readonly destination = this.auth.user() ? homeFor(this.auth.user()!.role) : '/login';
+  readonly destination = computed(() => {
+    const user = this.auth.user();
+    return user ? homeFor(user.role) : '/login';
+  });
+
+  constructor() {
+    void this.auth.restore();
+  }
 }

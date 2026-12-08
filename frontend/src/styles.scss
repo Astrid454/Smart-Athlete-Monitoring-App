@@ -51,6 +51,9 @@ button:disabled {
   outline: 3px solid var(--secondary);
   outline-offset: 4px;
 }
+h1[appRouteFocus]:focus {
+  outline: none;
+}
 h1,
 h2,
 p {

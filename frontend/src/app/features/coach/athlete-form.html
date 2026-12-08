@@ -9,8 +9,8 @@
               id="heartRateThresholdBpm"
               type="number"
               step="1"
-              min="40"
-              max="220"
+              min="1"
+              max="32767"
               required
               formControlName="heartRateThresholdBpm"
               [attr.aria-invalid]="showError(field.key)"
@@ -22,7 +22,7 @@
               [type]="field.type"
               [formControlName]="field.key"
               [autocomplete]="field.autocomplete"
-              [attr.required]="field.key !== 'sport' ? '' : null"
+              required
               [attr.aria-invalid]="showError(field.key)"
               [attr.aria-describedby]="showError(field.key) ? field.key + '-error' : null"
             />
@@ -32,7 +32,9 @@
               {{
                 form.controls[field.key].hasError('taken')
                   ? 'This email is already in use.'
-                  : field.error
+                  : form.controls[field.key].hasError('blank')
+                    ? 'The password must contain at least one non-whitespace character.'
+                    : field.error
               }}
             </p>
           }

@@ -1,9 +1,8 @@
 import { Component, OnChanges, inject, input, output, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { AthleteEmailTaken, AthleteProfile, COACH_DATA } from './coach-data';
-import { signedInCoachId } from './coach-view';
-import { DemoSports } from './demo-sports';
+import { AthleteApi, AthleteEmailTaken, AthleteProfile } from '../../core/api/athlete-api';
+import { apiErrorMessage, httpStatus } from '../../core/api/api-error';
 
 @Component({
   selector: 'app-athlete-form',
@@ -12,9 +11,7 @@ import { DemoSports } from './demo-sports';
   styleUrl: './coach.scss',
 })
 export class AthleteForm implements OnChanges {
-  private readonly data = inject(COACH_DATA);
-  private readonly coachId = signedInCoachId();
-  private readonly sports = inject(DemoSports);
+  private readonly data = inject(AthleteApi);
   readonly profile = input.required<AthleteProfile | null>();
   readonly saved = output<number>();
   readonly pending = signal(false);
@@ -30,15 +27,15 @@ export class AthleteForm implements OnChanges {
     }),
     heartRateThresholdBpm: new FormControl<number | null>(null, [
       Validators.required,
-      Validators.min(40),
-      Validators.max(220),
+      Validators.min(1),
+      Validators.max(32767),
       (control) => (Number.isInteger(control.value) ? null : { integer: true }),
     ]),
-    sport: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(80)] }),
     password: new FormControl('', {
       nonNullable: true,
       validators: [
         Validators.required,
+        (control) => (/^\s+$/.test(control.value) ? { blank: true } : null),
         (control) =>
           Array.from(control.value).length >= 12 &&
           new TextEncoder().encode(control.value).length <= 72
@@ -67,14 +64,7 @@ export class AthleteForm implements OnChanges {
       label: 'Heart-rate threshold (bpm)',
       type: 'number',
       autocomplete: 'off',
-      error: 'Enter a whole number from 40 to 220.',
-    },
-    {
-      key: 'sport',
-      label: 'Sport (optional, demo only)',
-      type: 'text',
-      autocomplete: 'off',
-      error: 'Enter a sport of up to 80 characters.',
+      error: 'Enter a positive whole number up to 32767.',
     },
     {
       key: 'password',
@@ -91,7 +81,6 @@ export class AthleteForm implements OnChanges {
       fullName: profile?.fullName ?? '',
       email: profile?.email ?? '',
       heartRateThresholdBpm: profile?.heartRateThresholdBpm ?? null,
-      sport: profile ? this.sports.get(profile.id) : '',
       password: { value: '', disabled: !!profile },
     });
     this.error.set('');
@@ -105,10 +94,9 @@ export class AthleteForm implements OnChanges {
   async submit(): Promise<void> {
     if (this.pending()) return;
     this.error.set('');
-    const { fullName, email, sport } = this.form.controls;
+    const { fullName, email } = this.form.controls;
     fullName.setValue(fullName.value.trim());
     email.setValue(email.value.trim());
-    sport.setValue(sport.value.trim());
     this.form.markAllAsTouched();
     const values = this.form.getRawValue();
     if (this.form.invalid || values.heartRateThresholdBpm === null) return;
@@ -122,9 +110,8 @@ export class AthleteForm implements OnChanges {
     this.pending.set(true);
     try {
       const athlete = profile
-        ? await this.data.update(this.coachId, profile.id, changes)
-        : await this.data.create(this.coachId, changes, values.password);
-      this.sports.set(athlete.id, values.sport);
+        ? await this.data.update(profile.id, changes)
+        : await this.data.create(changes, values.password);
       this.form.controls.password.reset();
       this.saved.emit(athlete.id);
     } catch (error) {
@@ -132,10 +119,21 @@ export class AthleteForm implements OnChanges {
         email.setErrors({ taken: true });
         email.markAsTouched();
       } else {
-        this.error.set('Could not save this athlete. Please try again.');
+        this.error.set(
+          httpStatus(error) === 400
+            ? this.validationError(!!profile)
+            : apiErrorMessage(error, 'Could not save this athlete. Please try again.'),
+        );
       }
     } finally {
       this.pending.set(false);
     }
+  }
+
+  private validationError(editing: boolean): string {
+    const fields = editing
+      ? 'the name, email and configured heart-rate threshold range'
+      : 'the name, email, initial password and configured heart-rate threshold range';
+    return 'The server rejected these values. Check ' + fields + '.';
   }
 }

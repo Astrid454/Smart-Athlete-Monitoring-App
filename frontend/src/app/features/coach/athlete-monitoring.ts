@@ -1,48 +1,41 @@
-import { DatePipe } from '@angular/common';
-import { Component, computed, inject, resource } from '@angular/core';
+﻿import { Component, computed, inject, resource } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { RouteFocus } from '../../shared/route-focus';
-import { COACH_DATA } from './coach-data';
-import { recentAlerts, routeAthleteId, signedInCoachId, trainingStatus } from './coach-view';
+import { AthleteApi } from '../../core/api/athlete-api';
+import { apiErrorMessage } from '../../core/api/api-error';
 import { LoadState } from '../../shared/load-state';
+import { RouteFocus } from '../../shared/route-focus';
+import { routeAthleteId } from './coach-view';
+import { monitoringPreview } from './monitoring-preview';
 
 @Component({
-  imports: [DatePipe, RouterLink, RouteFocus, LoadState],
+  imports: [RouterLink, RouteFocus, LoadState],
   styleUrl: './coach.scss',
   template: `
     <a routerLink="/coach/athletes">Back to athletes</a>
     <header class="page-header"><h1 appRouteFocus>Athlete monitoring</h1></header>
     <app-load-state
-      subject="monitoring preview"
-      [loading]="overview.isLoading()"
-      [failed]="!!overview.error()"
-      (retry)="overview.reload()"
+      subject="athlete profile"
+      [loading]="profile.isLoading()"
+      [failed]="!!profile.error()"
+      [message]="error()"
+      (retry)="profile.reload()"
     />
-    @if (!overview.isLoading() && overview.hasValue()) {
-      @if (preview(); as athlete) {
+    @if (profile.hasValue()) {
+      @if (profile.value(); as athlete) {
         <section class="card">
-          <h2>{{ athlete.name }}</h2>
-          <p class="muted">Demo preview · Sample data</p>
-          <p>
-            Training
-            <span class="status" [class.training]="athlete.status === 'Active'">{{
-              athlete.status
-            }}</span>
+          <h2>{{ athlete.fullName }}</h2>
+          <a [routerLink]="['/coach/athletes', athlete.id]">View athlete profile</a>
+        </section>
+        <section class="card">
+          <h2>Monitoring demo</h2>
+          <p class="muted">
+            Sample data for {{ preview.label }}. Live monitoring will be available later.
           </p>
-          <h2>Recent heart-rate alerts</h2>
-          <ul class="activity-list">
-            @for (alert of athlete.alerts; track alert.recordedAt) {
-              <li>
-                {{ alert.heartRateBpm }} bpm
-                <time [attr.datetime]="alert.recordedAt">{{
-                  alert.recordedAt | date: 'short'
-                }}</time>
-              </li>
-            } @empty {
-              <li class="muted">No alerts in the last 24 hours.</li>
-            }
-          </ul>
-          <p><a [routerLink]="['/coach/athletes', athleteId()]">View athlete profile</a></p>
+          <p>Training · {{ preview.status }}</p>
+          <h3>Sample heart-rate alerts</h3>
+          @for (alert of preview.alerts; track alert.heartRateBpm) {
+            <p>{{ alert.heartRateBpm }} bpm</p>
+          }
         </section>
       } @else {
         <p class="card">This athlete is unavailable.</p>
@@ -51,18 +44,14 @@ import { LoadState } from '../../shared/load-state';
   `,
 })
 export class AthleteMonitoring {
-  private readonly data = inject(COACH_DATA);
-  private readonly coachId = signedInCoachId();
+  private readonly api = inject(AthleteApi);
   readonly athleteId = routeAthleteId();
-  readonly overview = resource({ loader: () => this.data.overview(this.coachId) });
-  readonly preview = computed(() => {
-    const overview = this.overview.value();
-    const athlete = overview?.athletes.find(({ id }) => id === this.athleteId());
-    if (!overview || !athlete) return null;
-    return {
-      name: athlete.fullName,
-      status: trainingStatus(overview, athlete.id),
-      alerts: recentAlerts(overview.alerts.filter((alert) => alert.athleteId === athlete.id)),
-    };
+  readonly profile = resource({
+    params: () => this.athleteId(),
+    loader: ({ params }) => (params === null ? Promise.resolve(null) : this.api.profile(params)),
   });
+  readonly error = computed(() =>
+    apiErrorMessage(this.profile.error(), 'Could not load the athlete profile. Please try again.'),
+  );
+  readonly preview = monitoringPreview;
 }

@@ -1,11 +1,19 @@
-import { TestBed } from '@angular/core/testing';
+﻿import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from '../../app.routes';
-import { AUTH_PROVIDER, AuthService, DEMO_PASSWORD } from '../../core/auth/auth';
+import { AuthService } from '../../core/auth/auth';
+import { AuthApi } from '../../core/auth/auth-api';
+import { accountEmail, provideTestAuth, testPassword } from '../../testing/auth-fixture';
+import { provideTestAthletes } from '../../testing/athlete-fixture';
 import { Login } from './login';
 describe('Login', () => {
-  beforeEach(() => TestBed.configureTestingModule({ providers: [provideRouter(routes)] }));
+  beforeEach(() => {
+    sessionStorage.clear();
+    TestBed.configureTestingModule({
+      providers: [provideRouter(routes), provideTestAuth(), provideTestAthletes()],
+    });
+  });
   it('keeps untouched fields free of validation messages and invalid state', async () => {
     const harness = await RouterTestingHarness.create('/login');
     expect(harness.routeNativeElement?.querySelector('#email-error')).toBeNull();
@@ -58,7 +66,7 @@ describe('Login', () => {
     expect(
       harness.routeNativeElement?.querySelector('#password')?.getAttribute('aria-invalid'),
     ).toBe('true');
-    expect(TestBed.inject(AuthService).authenticated()).toBe(false);
+    expect(TestBed.inject(AuthService).user()).toBeNull();
   });
   it('shows a generic login failure', async () => {
     const harness = await RouterTestingHarness.create();
@@ -71,16 +79,16 @@ describe('Login', () => {
     );
     expect(login.submitting()).toBe(false);
   });
-  it.each(['COACH', 'ATHLETE'] as const)('fills the %s demo and signs in', async (role) => {
-    const harness = await RouterTestingHarness.create();
-    const login = await harness.navigateByUrl('/login?returnUrl=https://example.com', Login);
-    const buttons =
-      harness.routeNativeElement!.querySelectorAll<HTMLButtonElement>('.demo-actions button');
-    buttons[role === 'COACH' ? 0 : 1].click();
-    expect(login.form.controls.password.value).toBe(DEMO_PASSWORD);
-    await login.submit();
-    expect(TestBed.inject(Router).url).toBe(role === 'COACH' ? '/coach' : '/athlete');
-  });
+  it.each(['COACH', 'ATHLETE'] as const)(
+    'signs in %s and rejects an external return URL',
+    async (role) => {
+      const harness = await RouterTestingHarness.create();
+      const login = await harness.navigateByUrl('/login?returnUrl=https://example.com', Login);
+      login.form.setValue({ email: accountEmail(role), password: testPassword });
+      await login.submit();
+      expect(TestBed.inject(Router).url).toBe(role === 'COACH' ? '/coach' : '/athlete');
+    },
+  );
   it('toggles password visibility with a button that does not submit', async () => {
     const harness = await RouterTestingHarness.create('/login');
     const toggle =
@@ -95,10 +103,10 @@ describe('Login', () => {
   });
   it('disables submission and prevents duplicate requests while pending', async () => {
     const provider = { login: vi.fn(() => new Promise<never>(() => {})) };
-    TestBed.overrideProvider(AUTH_PROVIDER, { useValue: provider });
+    TestBed.overrideProvider(AuthApi, { useValue: provider });
     const harness = await RouterTestingHarness.create();
     const login = await harness.navigateByUrl('/login', Login);
-    login.useDemo('COACH');
+    login.form.setValue({ email: accountEmail('COACH'), password: testPassword });
     void login.submit();
     void login.submit();
     harness.detectChanges();

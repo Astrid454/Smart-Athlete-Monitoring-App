@@ -15,6 +15,6 @@ export class Shell {
   readonly homeFor = homeFor;
   logout(): void {
     this.auth.logout();
-    void this.router.navigateByUrl('/login');
+    void this.router.navigateByUrl('/login', { replaceUrl: true });
   }
 }

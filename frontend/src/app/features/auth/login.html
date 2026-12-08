@@ -54,31 +54,19 @@
           </button>
         </div>
         @if (showFieldError('password')) {
-          <p class="field-error" id="password-error">Enter your password.</p>
+          <p class="field-error" id="password-error">Enter a password of up to 72 UTF-8 bytes.</p>
         }
         <div class="field-error" role="alert">{{ error() }}</div>
         <button class="primary submit" type="submit" [disabled]="submitting()">
           {{ submitting() ? 'Signing in…' : 'Sign in →' }}
         </button>
       </form>
-      <aside class="demo" aria-label="Demo access">
-        <p>
-          <strong>Explore the demo</strong><br /><span class="muted"
-            >Choose an account, then sign in. No backend connection.</span
-          >
-        </p>
-        <div class="demo-actions">
-          <button type="button" (click)="useDemo('COACH')" [disabled]="submitting()">
-            Use Coach demo</button
-          ><button type="button" (click)="useDemo('ATHLETE')" [disabled]="submitting()">
-            Use Athlete demo
-          </button>
-        </div>
-        <p class="demo-note muted">
-          Demo password: <code>{{ demoPassword }}</code
-          ><br />Sessions reset when you refresh.
-        </p>
-      </aside>
+      @if (restoreFailed()) {
+        <p class="muted">Could not verify your previous session.</p>
+        <button type="button" [disabled]="submitting()" (click)="retryRestore()">
+          Retry session check
+        </button>
+      }
       <p class="account-note muted">Need an account? Athletes receive access from their coach.</p>
     </div>
   </main>

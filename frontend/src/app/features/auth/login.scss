@@ -88,26 +88,6 @@ label {
   width: 100%;
   margin-top: 1rem;
 }
-.demo {
-  margin-top: 1.75rem;
-  padding-top: 1.5rem;
-  border-top: 1px solid var(--border);
-  font-size: 0.8rem;
-}
-.demo-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-.demo-actions button {
-  flex: 1;
-  padding: 0.6rem;
-  font-size: 0.8rem;
-}
-.demo-note {
-  margin: 0.8rem 0 0;
-  overflow-wrap: anywhere;
-}
 .account-note {
   font-size: 0.75rem;
   margin: 1.5rem 0 0;
