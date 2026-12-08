@@ -13,7 +13,7 @@ import { RouteFocus } from '../../shared/route-focus';
 import { AthleteProfile, COACH_DATA } from './coach-data';
 import { routeAthleteId, signedInCoachId, trainingStatus } from './coach-view';
 import { DemoSports } from './demo-sports';
-import { LoadState } from './load-state';
+import { LoadState } from '../../shared/load-state';
 
 @Component({
   imports: [RouterLink, RouteFocus, LoadState],

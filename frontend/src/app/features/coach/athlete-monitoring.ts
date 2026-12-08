@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { RouteFocus } from '../../shared/route-focus';
 import { COACH_DATA } from './coach-data';
 import { recentAlerts, routeAthleteId, signedInCoachId, trainingStatus } from './coach-view';
-import { LoadState } from './load-state';
+import { LoadState } from '../../shared/load-state';
 
 @Component({
   imports: [DatePipe, RouterLink, RouteFocus, LoadState],

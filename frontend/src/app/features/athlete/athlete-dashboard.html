@@ -1,0 +1,30 @@
+<header class="page-header">
+  <h1 appRouteFocus>Athlete dashboard</h1>
+  <a class="button primary" routerLink="/athlete/training">My Training</a>
+</header>
+
+<app-load-state
+  subject="athlete profile"
+  [loading]="profile.isLoading()"
+  [failed]="!!profile.error()"
+  (retry)="profile.reload()"
+/>
+@if (profile.hasValue() && user(); as athlete) {
+  <section class="card">
+    <h2>{{ athlete.fullName }}</h2>
+    <p class="muted">{{ athlete.email }}</p>
+    <p>Heart-rate threshold · {{ profile.value().heartRateThresholdBpm }} BPM</p>
+  </section>
+}
+
+<section aria-labelledby="performance-title">
+  <h2 id="performance-title">Training overview</h2>
+  @if (session(); as current) {
+    <p class="session-status" [class.active]="current.state === 'ACTIVE'">
+      {{ current.state }} · {{ current.intensity }}
+    </p>
+  } @else {
+    <p class="muted">No training session yet. Open My Training to start.</p>
+  }
+  <app-training-metrics [session]="session()" />
+</section>

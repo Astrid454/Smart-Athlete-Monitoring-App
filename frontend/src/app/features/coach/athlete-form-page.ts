@@ -4,7 +4,7 @@ import { RouteFocus } from '../../shared/route-focus';
 import { AthleteForm } from './athlete-form';
 import { COACH_DATA } from './coach-data';
 import { routeAthleteId, signedInCoachId } from './coach-view';
-import { LoadState } from './load-state';
+import { LoadState } from '../../shared/load-state';
 
 @Component({
   imports: [AthleteForm, LoadState, RouterLink, RouteFocus],

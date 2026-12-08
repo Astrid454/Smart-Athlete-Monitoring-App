@@ -5,7 +5,7 @@ import { AthleteList } from './athlete-list';
 import { COACH_DATA } from './coach-data';
 import { signedInCoachId, trainingStatus } from './coach-view';
 import { DemoSports } from './demo-sports';
-import { LoadState } from './load-state';
+import { LoadState } from '../../shared/load-state';
 
 @Component({
   imports: [AthleteList, LoadState, RouterLink, RouteFocus],

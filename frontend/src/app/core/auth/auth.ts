@@ -31,7 +31,7 @@ export function homeFor(role: Role): string {
   return role === 'COACH' ? '/coach' : '/athlete';
 }
 export function safeReturnUrl(value: string | null, role: Role): string {
-  return value === homeFor(role) ? value : homeFor(role);
+  return role === 'ATHLETE' && value === '/athlete/training' ? value : homeFor(role);
 }
 @Injectable({ providedIn: 'root' })
 export class AuthService {

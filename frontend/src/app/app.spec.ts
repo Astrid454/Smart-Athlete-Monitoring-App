@@ -20,10 +20,10 @@ describe('Application routing', () => {
       expect(TestBed.inject(Router).url).toBe(home);
       expect(harness.routeNativeElement?.querySelector('nav a')?.getAttribute('href')).toBe(home);
       expect(harness.routeNativeElement?.querySelectorAll('nav a')).toHaveLength(
-        role === 'COACH' ? 2 : 1,
+        2,
       );
       expect(harness.routeNativeElement?.textContent).toContain(
-        role === 'COACH' ? 'Coach dashboard' : 'SAM-09',
+        role === 'COACH' ? 'Coach dashboard' : 'Athlete dashboard',
       );
       await harness.navigateByUrl('/login');
       expect(TestBed.inject(Router).url).toBe(home);
