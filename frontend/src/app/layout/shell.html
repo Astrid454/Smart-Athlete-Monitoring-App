@@ -38,6 +38,14 @@
               (click)="menuOpen.set(false)"
               >Athletes</a
             >
+          } @else {
+            <a
+              routerLink="/athlete/training"
+              routerLinkActive="active"
+              ariaCurrentWhenActive="page"
+              (click)="menuOpen.set(false)"
+              >My Training</a
+            >
           }
         </nav>
         <div class="sidebar-note">
