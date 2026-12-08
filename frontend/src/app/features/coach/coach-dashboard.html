@@ -1,0 +1,58 @@
+<header class="page-header">
+  <h1 appRouteFocus>Coach dashboard</h1>
+  <a class="button primary" routerLink="/coach/athletes">Manage athletes</a>
+</header>
+<app-load-state
+  subject="dashboard"
+  [loading]="overview.isLoading()"
+  [failed]="!!overview.error()"
+  (retry)="overview.reload()"
+/>
+@if (!overview.isLoading() && overview.hasValue()) {
+  @let data = overview.value();
+  <section class="summary" aria-label="Dashboard summary">
+    <app-summary-card
+      label="Assigned athletes"
+      [count]="data.athletes.length"
+      [detail]="
+        enabledCount() + ' active · ' + (data.athletes.length - enabledCount()) + ' deactivated'
+      "
+    />
+    <app-summary-card label="Active sessions" [count]="activeSessions().length" />
+    <app-summary-card label="Recent alerts" [count]="alerts().length" detail="Last 24 hours" />
+  </section>
+  <div class="dashboard-sections">
+    <section class="card">
+      <h2>Training now</h2>
+      <ul class="activity-list">
+        @for (athlete of activeSessions(); track athlete.id) {
+          <li>
+            <a [routerLink]="['/coach/athletes', athlete.id, 'monitoring']">{{
+              athlete.fullName
+            }}</a>
+          </li>
+        } @empty {
+          <li class="muted">No active training sessions.</li>
+        }
+      </ul>
+    </section>
+    <section class="card">
+      <h2>Recent heart-rate alerts</h2>
+      <ul class="activity-list">
+        @for (alert of alerts(); track alert.athleteId + ':' + alert.recordedAt) {
+          <li>
+            <a [routerLink]="['/coach/athletes', alert.athleteId]">{{ alert.name }}</a>
+            <span
+              >{{ alert.heartRateBpm }} bpm ·
+              <time [attr.datetime]="alert.recordedAt">{{
+                alert.recordedAt | date: 'short'
+              }}</time></span
+            >
+          </li>
+        } @empty {
+          <li class="muted">No alerts in the last 24 hours.</li>
+        }
+      </ul>
+    </section>
+  </div>
+}

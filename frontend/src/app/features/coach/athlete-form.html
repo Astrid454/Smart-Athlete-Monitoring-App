@@ -1,0 +1,56 @@
+<form class="card form-card" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  <fieldset [disabled]="pending()">
+    @for (field of fields; track field.key) {
+      @if (field.key !== 'password' || !profile()) {
+        <div class="field">
+          <label [for]="field.key">{{ field.label }}</label>
+          @if (field.type === 'number') {
+            <input
+              id="heartRateThresholdBpm"
+              type="number"
+              step="1"
+              min="40"
+              max="220"
+              required
+              formControlName="heartRateThresholdBpm"
+              [attr.aria-invalid]="showError(field.key)"
+              [attr.aria-describedby]="showError(field.key) ? field.key + '-error' : null"
+            />
+          } @else {
+            <input
+              [id]="field.key"
+              [type]="field.type"
+              [formControlName]="field.key"
+              [autocomplete]="field.autocomplete"
+              [attr.required]="field.key !== 'sport' ? '' : null"
+              [attr.aria-invalid]="showError(field.key)"
+              [attr.aria-describedby]="showError(field.key) ? field.key + '-error' : null"
+            />
+          }
+          @if (showError(field.key)) {
+            <p class="error" [id]="field.key + '-error'" role="alert">
+              {{
+                form.controls[field.key].hasError('taken')
+                  ? 'This email is already in use.'
+                  : field.error
+              }}
+            </p>
+          }
+        </div>
+      }
+    }
+  </fieldset>
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+  <div class="actions">
+    <button class="primary" type="submit" [disabled]="pending()">
+      {{ pending() ? 'Saving…' : 'Save athlete' }}
+    </button>
+    <a
+      class="button"
+      [routerLink]="profile() ? ['/coach/athletes', profile()?.id] : ['/coach/athletes']"
+      >Cancel</a
+    >
+  </div>
+</form>
