@@ -5,10 +5,11 @@
 .login-layout {
   min-height: 100dvh;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .intro {
   padding: clamp(2rem, 5vw, 5rem);
+  padding-block: clamp(1.5rem, 6dvh, 5rem);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -16,10 +17,13 @@
 }
 .intro-copy {
   max-width: 34rem;
-  padding: 4rem 0;
+  padding-block: clamp(1rem, 4dvh, 4rem);
 }
 .intro-title {
-  font-size: clamp(2.5rem, 4.5vw, 4.5rem);
+  font-size: clamp(2.5rem, min(4.5vw, 8dvh), 4.5rem);
+  margin-bottom: clamp(0.75rem, 2dvh, 1.5rem);
+  line-height: 1.15;
+  letter-spacing: -0.04em;
 }
 .intro-title span {
   color: var(--primary);
@@ -31,7 +35,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 1rem;
-  margin-top: 3rem;
+  margin-top: clamp(1rem, 4dvh, 3rem);
   padding-top: 1rem;
   border-top: 1px solid var(--border);
   font-size: 0.65rem;
@@ -83,6 +87,7 @@ label {
   color: var(--error);
   font-size: 0.85rem;
   margin: 0.4rem 0;
+  overflow-wrap: anywhere;
 }
 .submit {
   width: 100%;
@@ -106,11 +111,6 @@ label {
   .login-main {
     padding: 0.5rem 1rem 2rem;
   }
-}
-
-.intro-title {
-  line-height: 1.15;
-  letter-spacing: -0.04em;
 }
 
 // Retain route-heading focus for assistive technology without a decorative outline.
