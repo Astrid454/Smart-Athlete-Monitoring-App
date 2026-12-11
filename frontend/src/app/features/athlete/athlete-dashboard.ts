@@ -4,11 +4,10 @@ import { AthleteApi } from '../../core/api/athlete-api';
 import { apiErrorMessage } from '../../core/api/api-error';
 import { LoadState } from '../../shared/load-state';
 import { RouteFocus } from '../../shared/route-focus';
-import { TRAINING_DATA } from './training-data';
-import { TrainingMetrics } from './training-metrics';
+import { TrainingSessionPanel } from './training-session-panel';
 
 @Component({
-  imports: [RouterLink, LoadState, RouteFocus, TrainingMetrics],
+  imports: [RouterLink, LoadState, RouteFocus, TrainingSessionPanel],
   templateUrl: './athlete-dashboard.html',
   styleUrl: './athlete.scss',
 })
@@ -18,5 +17,4 @@ export class AthleteDashboard {
   readonly error = computed(() =>
     apiErrorMessage(this.profile.error(), 'Could not load athlete profile. Please try again.'),
   );
-  readonly session = inject(TRAINING_DATA).session;
 }

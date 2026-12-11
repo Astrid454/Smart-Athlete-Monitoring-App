@@ -4,11 +4,15 @@ import { AthleteApi } from '../../core/api/athlete-api';
 import { apiErrorMessage } from '../../core/api/api-error';
 import { LoadState } from '../../shared/load-state';
 import { RouteFocus } from '../../shared/route-focus';
+import { DemoTrainingMeasurements } from '../athlete/demo-training-measurements';
+import { TrainingSessionPanel } from '../athlete/training-session-panel';
+import { TrainingSessionStore } from '../athlete/training-session-store';
 import { routeAthleteId } from './coach-view';
 import { monitoringPreview } from './monitoring-preview';
 
 @Component({
-  imports: [RouterLink, RouteFocus, LoadState],
+  imports: [RouterLink, RouteFocus, LoadState, TrainingSessionPanel],
+  providers: [TrainingSessionStore, DemoTrainingMeasurements],
   styleUrl: './coach.scss',
   template: `
     <a routerLink="/coach/athletes">Back to athletes</a>
@@ -22,21 +26,25 @@ import { monitoringPreview } from './monitoring-preview';
     />
     @if (profile.hasValue()) {
       @if (profile.value(); as athlete) {
-        <section class="card">
-          <h2>{{ athlete.fullName }}</h2>
-          <a [routerLink]="['/coach/athletes', athlete.id]">View athlete profile</a>
-        </section>
-        <section class="card">
-          <h2>Monitoring demo</h2>
-          <p class="muted">
-            Sample data for {{ preview.label }}. Live monitoring will be available later.
-          </p>
-          <p>Training · {{ preview.status }}</p>
-          <h3>Sample heart-rate alerts</h3>
-          @for (alert of preview.alerts; track alert.heartRateBpm) {
-            <p>{{ alert.heartRateBpm }} bpm</p>
+        <div class="monitoring-sections">
+          <section class="card">
+            <h2>{{ athlete.fullName }}</h2>
+            <a [routerLink]="['/coach/athletes', athlete.id]">View athlete profile</a>
+          </section>
+          @if (athlete.id === athleteId()) {
+            <app-training-session-panel [athlete]="athlete" />
           }
-        </section>
+          <section class="card">
+            <h2>Monitoring demo</h2>
+            <p class="muted">
+              Sample data for {{ preview.label }}. Live monitoring will be available later.
+            </p>
+            <h3>Sample heart-rate alerts</h3>
+            @for (alert of preview.alerts; track alert.heartRateBpm) {
+              <p>{{ alert.heartRateBpm }} bpm</p>
+            }
+          </section>
+        </div>
       } @else {
         <p class="card">This athlete is unavailable.</p>
       }

@@ -1,6 +1,6 @@
 import { DecimalPipe } from '@angular/common';
 import { Component, computed, input } from '@angular/core';
-import { TrainingSession } from './training-data';
+import { DemoMeasurement } from './mock-measurements';
 
 export function formatDuration(ms: number): string {
   const seconds = Math.floor(ms / 1_000);
@@ -52,9 +52,17 @@ export class MetricCard {
   imports: [DecimalPipe, MetricCard],
   template: `
     <dl>
-      <app-metric-card label="Heart rate" [value]="latest()?.heartRateBpm ?? null" unit="BPM" />
-      <app-metric-card label="Speed" [value]="speedKmh() | number: '1.1-1'" unit="km/h" />
-      <app-metric-card label="Distance" [value]="distanceKm() | number: '1.2-3'" unit="km" />
+      <app-metric-card
+        label="Simulated heart rate"
+        [value]="latest()?.heartRateBpm ?? null"
+        unit="BPM"
+      />
+      <app-metric-card label="Simulated speed" [value]="speedKmh() | number: '1.1-1'" unit="km/h" />
+      <app-metric-card
+        label="Simulated distance"
+        [value]="distanceKm() | number: '1.2-3'"
+        unit="km"
+      />
       <app-metric-card label="Active duration" [value]="duration()" />
     </dl>
   `,
@@ -68,18 +76,19 @@ export class MetricCard {
   `,
 })
 export class TrainingMetrics {
-  readonly session = input.required<TrainingSession | null>();
-  readonly latest = computed(() => this.session()?.measurements.at(-1));
+  readonly samples = input.required<readonly DemoMeasurement[]>();
+  readonly durationMs = input.required<number | null>();
+  readonly latest = computed(() => this.samples().at(-1));
   readonly speedKmh = computed(() => {
     const latest = this.latest();
     return latest ? latest.speedMps * 3.6 : null;
   });
   readonly distanceKm = computed(() => {
-    const session = this.session();
-    return session ? (this.latest()?.distanceMetres ?? 0) / 1_000 : null;
+    const latest = this.latest();
+    return latest ? latest.distanceMetres / 1_000 : null;
   });
   readonly duration = computed(() => {
-    const session = this.session();
-    return session ? formatDuration(session.activeDurationMs) : null;
+    const ms = this.durationMs();
+    return ms === null ? null : formatDuration(ms);
   });
 }

@@ -1,4 +1,11 @@
-import { Intensity, Measurement } from './training-data';
+import { Intensity } from '../../core/api/training-session-api';
+
+export interface DemoMeasurement {
+  readonly recordedAt: string;
+  readonly heartRateBpm: number;
+  readonly speedMps: number;
+  readonly distanceMetres: number;
+}
 
 export const sampleIntervalMs = 2_000;
 
@@ -13,8 +20,8 @@ export function mockMeasurement(
   intensity: Intensity,
   now: number,
   elapsedMs: number,
-  samples: readonly Measurement[],
-): Measurement {
+  samples: readonly DemoMeasurement[],
+): DemoMeasurement {
   const target = targets[intensity];
   const variation = Math.sin(samples.length * 0.8);
   const speedMps = target.speed * (1 + 0.06 * variation);

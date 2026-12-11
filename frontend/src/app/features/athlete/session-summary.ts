@@ -1,7 +1,8 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, computed, input } from '@angular/core';
 import { formatDuration } from './training-metrics';
-import { TrainingSession } from './training-data';
+import { TrainingSession } from '../../core/api/training-session-api';
+import { DemoMeasurement } from './mock-measurements';
 
 @Component({
   selector: 'app-session-summary',
@@ -16,11 +17,17 @@ import { TrainingSession } from './training-data';
           <dd>{{ duration() }}</dd>
         </div>
         <div>
-          <dt>Total distance</dt>
-          <dd>{{ distanceKm() | number: '1.2-3' }} km</dd>
+          <dt>Simulated distance</dt>
+          <dd>
+            @if (distanceKm() !== null) {
+              {{ distanceKm() | number: '1.2-3' }} km
+            } @else {
+              No data
+            }
+          </dd>
         </div>
         <div>
-          <dt>Average heart rate</dt>
+          <dt>Average simulated heart rate</dt>
           <dd>
             {{ heartRate()?.average ?? 'No data' }}
             @if (heartRate()) {
@@ -29,7 +36,7 @@ import { TrainingSession } from './training-data';
           </dd>
         </div>
         <div>
-          <dt>Peak heart rate</dt>
+          <dt>Peak simulated heart rate</dt>
           <dd>
             {{ heartRate()?.peak ?? 'No data' }}
             @if (heartRate()) {
@@ -58,12 +65,14 @@ import { TrainingSession } from './training-data';
 })
 export class SessionSummary {
   readonly session = input.required<TrainingSession>();
+  readonly samples = input.required<readonly DemoMeasurement[]>();
   readonly duration = computed(() => formatDuration(this.session().activeDurationMs));
-  readonly distanceKm = computed(
-    () => (this.session().measurements.at(-1)?.distanceMetres ?? 0) / 1_000,
-  );
+  readonly distanceKm = computed(() => {
+    const latest = this.samples().at(-1);
+    return latest ? latest.distanceMetres / 1_000 : null;
+  });
   readonly heartRate = computed(() => {
-    const samples = this.session().measurements;
+    const samples = this.samples();
     if (!samples.length) return null;
 
     let total = 0;

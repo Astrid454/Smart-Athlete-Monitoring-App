@@ -17,17 +17,5 @@
     <p class="muted">{{ athlete.email }}</p>
     <p>Heart-rate threshold · {{ athlete.heartRateThresholdBpm }} BPM</p>
   </section>
+  <app-training-session-panel [athlete]="athlete" [overview]="true" />
 }
-
-<section aria-labelledby="performance-title">
-  <h2 id="performance-title">Training overview</h2>
-  <p class="muted">Demo training session · Simulated measurements</p>
-  @if (session(); as current) {
-    <p class="session-status" [class.active]="current.state === 'ACTIVE'">
-      {{ current.state }} · {{ current.intensity }}
-    </p>
-  } @else {
-    <p class="muted">No training session yet. Open My Training to start.</p>
-  }
-  <app-training-metrics [session]="session()" />
-</section>

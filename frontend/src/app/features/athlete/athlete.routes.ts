@@ -1,11 +1,11 @@
 import { Routes } from '@angular/router';
-import { MockTrainingData } from './mock-training-data';
-import { TRAINING_DATA } from './training-data';
+import { DemoTrainingMeasurements } from './demo-training-measurements';
+import { TrainingSessionStore } from './training-session-store';
 
 export const athleteRoutes: Routes = [
   {
     path: '',
-    providers: [{ provide: TRAINING_DATA, useExisting: MockTrainingData }],
+    providers: [TrainingSessionStore, DemoTrainingMeasurements],
     children: [
       {
         path: '',

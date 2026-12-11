@@ -6,12 +6,18 @@ import { AuthService } from './core/auth/auth';
 import { AuthApi } from './core/auth/auth-api';
 import { provideTestAuth, testPassword } from './testing/auth-fixture';
 import { provideTestAthletes } from './testing/athlete-fixture';
+import { provideTestTraining } from './testing/training-fixture';
 
 describe('Application routing', () => {
   beforeEach(() => {
     sessionStorage.clear();
     TestBed.configureTestingModule({
-      providers: [provideRouter(routes), provideTestAuth(), provideTestAthletes()],
+      providers: [
+        provideRouter(routes),
+        provideTestAuth(),
+        provideTestAthletes(),
+        provideTestTraining(),
+      ],
     });
   });
   it('redirects a guest from protected routes and preserves the destination', async () => {

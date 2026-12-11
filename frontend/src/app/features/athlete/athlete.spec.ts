@@ -5,7 +5,8 @@ import { routes } from '../../app.routes';
 import { AuthService } from '../../core/auth/auth';
 import { provideTestAuth, testPassword } from '../../testing/auth-fixture';
 import { provideTestAthletes } from '../../testing/athlete-fixture';
-import { MockTrainingData } from './mock-training-data';
+import { provideTestTraining, trainingSession } from '../../testing/training-fixture';
+import { TrainingSessionApi } from '../../core/api/training-session-api';
 import { TrainingChart } from './training-chart';
 import { AthleteApi } from '../../core/api/athlete-api';
 import { athleteProfile } from '../../testing/athlete-fixture';
@@ -20,7 +21,12 @@ describe('Athlete workspace', () => {
   beforeEach(() => {
     sessionStorage.clear();
     TestBed.configureTestingModule({
-      providers: [provideRouter(routes), provideTestAuth(), provideTestAthletes()],
+      providers: [
+        provideRouter(routes),
+        provideTestAuth(),
+        provideTestAthletes(),
+        provideTestTraining(),
+      ],
     });
   });
 
@@ -37,7 +43,10 @@ describe('Athlete workspace', () => {
   it('shares a session between routes and renders controls and the summary', async () => {
     await TestBed.inject(AuthService).login('athlete@example.test', testPassword);
     const harness = await RouterTestingHarness.create('/athlete/training');
-    const data = TestBed.inject(MockTrainingData);
+    const api = TestBed.inject(TrainingSessionApi);
+    const start = vi.spyOn(api, 'start');
+    const transition = vi.spyOn(api, 'transition');
+    await harness.fixture.whenStable();
 
     expect(harness.routeNativeElement?.textContent).toContain('No session');
     expect(button(harness, 'Pause')).toBeUndefined();
@@ -47,16 +56,15 @@ describe('Athlete workspace', () => {
     select.dispatchEvent(new Event('change'));
     button(harness, 'Start')!.click();
     await harness.fixture.whenStable();
-    const id = data.session()?.id;
-    expect(data.session()?.intensity).toBe('WALKING');
+    expect(start).toHaveBeenCalledExactlyOnceWith(2, 'WALKING');
 
     await harness.navigateByUrl('/athlete');
     await harness.fixture.whenStable();
     expect(harness.routeNativeElement?.textContent).toContain('Jamie Taylor');
     expect(harness.routeNativeElement?.textContent).toContain('ACTIVE · WALKING');
-    expect(data.session()?.id).toBe(id);
 
     await harness.navigateByUrl('/athlete/training');
+    await harness.fixture.whenStable();
     button(harness, 'Pause')!.click();
     await harness.fixture.whenStable();
     expect(button(harness, 'Resume')).toBeTruthy();
@@ -64,13 +72,48 @@ describe('Athlete workspace', () => {
 
     button(harness, 'Resume')!.click();
     await harness.fixture.whenStable();
-    expect(data.session()?.state).toBe('ACTIVE');
+    expect(button(harness, 'Pause')).toBeTruthy();
     button(harness, 'Stop')!.click();
     await harness.fixture.whenStable();
-    expect(data.session()?.id).toBe(id);
+    expect(transition.mock.calls).toEqual([
+      [21, 'pause'],
+      [21, 'resume'],
+      [21, 'complete'],
+    ]);
     expect(harness.routeNativeElement?.textContent).toContain('Session summary');
     expect(button(harness, 'Start')).toBeTruthy();
     expect(button(harness, 'Stop')).toBeUndefined();
+  });
+
+  it('hydrates a paused session with the backend duration and reads again when the tab becomes visible', async () => {
+    const current = vi.spyOn(TestBed.inject(TrainingSessionApi), 'current');
+    current.mockResolvedValueOnce({
+      ...trainingSession,
+      state: 'PAUSED',
+      activeDurationMs: 65_000,
+    });
+    await TestBed.inject(AuthService).login('athlete@example.test', testPassword);
+    const harness = await RouterTestingHarness.create('/athlete/training');
+    await harness.fixture.whenStable();
+    expect(button(harness, 'Resume')).toBeTruthy();
+    expect(harness.routeNativeElement?.textContent).toContain('00:01:05');
+    expect(harness.routeNativeElement?.textContent).toContain('No measurements yet');
+
+    current.mockResolvedValueOnce({
+      ...trainingSession,
+      intensity: 'RUNNING',
+      activeDurationMs: 75_000,
+    });
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
+    try {
+      document.dispatchEvent(new Event('visibilitychange'));
+      await harness.fixture.whenStable();
+      expect(button(harness, 'Pause')).toBeTruthy();
+      expect(harness.routeNativeElement?.textContent).toContain('00:01:15');
+      expect(harness.routeNativeElement?.textContent).toContain('ACTIVE · RUNNING');
+    } finally {
+      visibility.mockRestore();
+    }
   });
 
   it('offers retry after a failed profile load', async () => {

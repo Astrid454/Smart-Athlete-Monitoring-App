@@ -1,7 +1,10 @@
 import { Component, computed, input, output } from '@angular/core';
-import { intensities, Intensity, SessionState } from './training-data';
-
-export type TrainingCommand = 'start' | 'pause' | 'resume' | 'complete';
+import {
+  intensities,
+  Intensity,
+  SessionState,
+  TrainingCommand,
+} from '../../core/api/training-session-api';
 
 @Component({
   selector: 'app-training-controls',
@@ -11,7 +14,7 @@ export type TrainingCommand = 'start' | 'pause' | 'resume' | 'complete';
         #primary
         type="button"
         class="primary"
-        [attr.aria-disabled]="busy()"
+        [attr.aria-disabled]="primaryDisabled()"
         (click)="send(primaryAction().command)"
       >
         {{ primaryAction().label }}
@@ -38,6 +41,7 @@ export type TrainingCommand = 'start' | 'pause' | 'resume' | 'complete';
 export class TrainingControls {
   readonly state = input.required<SessionState | null>();
   readonly busy = input(false);
+  readonly canTrain = input(true);
   readonly command = output<TrainingCommand>();
   readonly primaryAction = computed<{ command: TrainingCommand; label: string }>(() => {
     switch (this.state()) {
@@ -49,9 +53,12 @@ export class TrainingControls {
         return { command: 'start', label: 'Start' };
     }
   });
+  readonly primaryDisabled = computed(
+    () => this.busy() || (!this.canTrain() && this.primaryAction().command !== 'pause'),
+  );
 
   send(command: TrainingCommand, focusAfterStop?: HTMLButtonElement): void {
-    if (this.busy()) return;
+    if (this.busy() || (!this.canTrain() && (command === 'start' || command === 'resume'))) return;
     focusAfterStop?.focus();
     this.command.emit(command);
   }
