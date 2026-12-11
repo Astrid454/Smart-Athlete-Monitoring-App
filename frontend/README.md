@@ -16,7 +16,7 @@ Spring Boot returns a short-lived access token at sign-in. Angular stores the to
 
 `sessionStorage` is readable by JavaScript running on the frontend origin, so an XSS vulnerability could expose the token. Use HTTPS in deployed environments and keep access tokens, passwords, and authorization headers out of logs, diagnostics, and source control. When browser storage is unavailable, the current page can use its in-memory session and a reload requires sign-in.
 
-The Coach sees PostgreSQL-backed athlete counts and profiles. The list is paginated by the server, with case-insensitive name filtering on the displayed page. Deactivation keeps the profile visible to its Coach and blocks the Athlete's authentication and subsequent requests. The Athlete dashboard uses `GET /api/athletes/me`. See [the Athlete Management contract](../docs/athlete-management.md) for request fields and threshold configuration. Coach monitoring is a standalone demo preview. My Training uses the [in-memory simulation](../docs/athlete-training-ui.md).
+The Coach sees PostgreSQL-backed athlete counts and profiles. The list is paginated by the server, with case-insensitive name filtering on the displayed page. Deactivation keeps the profile visible to its Coach and blocks the Athlete's authentication and subsequent requests. The Athlete dashboard uses `GET /api/athletes/me`. See [the Athlete Management contract](../docs/athlete-management.md) for request fields and threshold configuration. **My Training** and the assigned Athlete's **Monitoring** page use Spring Boot for session controls and recovery. The [training guide](../docs/athlete-training-ui.md) describes refresh behavior, cross-user synchronization and local demo measurements.
 
 ## Verification
 

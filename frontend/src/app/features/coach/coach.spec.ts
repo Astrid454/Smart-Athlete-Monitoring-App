@@ -8,13 +8,48 @@ import { provideTestAuth, testPassword } from '../../testing/auth-fixture';
 import { provideTestAthletes } from '../../testing/athlete-fixture';
 import { AthleteApi, AthletePage } from '../../core/api/athlete-api';
 import { athleteProfile } from '../../testing/athlete-fixture';
+import { provideTestTraining } from '../../testing/training-fixture';
+import { TrainingSessionApi } from '../../core/api/training-session-api';
 
 describe('Coach workspace', () => {
   beforeEach(() => {
     sessionStorage.clear();
     TestBed.configureTestingModule({
-      providers: [provideRouter(routes), provideTestAuth(), provideTestAthletes()],
+      providers: [
+        provideRouter(routes),
+        provideTestAuth(),
+        provideTestAthletes(),
+        provideTestTraining(),
+      ],
     });
+  });
+
+  it('controls an assigned athlete and disables start for a deactivated athlete', async () => {
+    const api = TestBed.inject(TrainingSessionApi);
+    const start = vi.spyOn(api, 'start');
+    const transition = vi.spyOn(api, 'transition');
+    const harness = await open('/coach/athletes/2/monitoring');
+    button(harness, 'Start').click();
+    await refresh(harness);
+    expect(start).toHaveBeenCalledExactlyOnceWith(2, 'RESTING');
+    button(harness, 'Pause').click();
+    await refresh(harness);
+    button(harness, 'Stop').click();
+    await refresh(harness);
+    expect(transition.mock.calls).toEqual([
+      [21, 'pause'],
+      [21, 'complete'],
+    ]);
+    expect(page(harness).textContent).toContain('Session summary');
+
+    await harness.navigateByUrl('/coach/athletes/4/monitoring');
+    await refresh(harness);
+    expect(button(harness, 'Start').getAttribute('aria-disabled')).toBe('true');
+    button(harness, 'Start').click();
+    expect(start).toHaveBeenCalledTimes(1);
+    await harness.navigateByUrl('/coach/athletes/12/monitoring');
+    await refresh(harness);
+    expect(page(harness).querySelector('app-training-session-panel')).toBeNull();
   });
 
   async function open(path: string, role = 'coach') {

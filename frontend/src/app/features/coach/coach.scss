@@ -23,9 +23,14 @@
 }
 
 .summary,
-.dashboard-sections {
+.dashboard-sections,
+.monitoring-sections {
   display: grid;
   gap: 1rem;
+}
+
+.summary,
+.dashboard-sections {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
   margin-bottom: 1rem;
 }

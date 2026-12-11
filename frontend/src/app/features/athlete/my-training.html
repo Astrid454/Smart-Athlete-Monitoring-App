@@ -1,49 +1,14 @@
-<header class="page-header">
+﻿<header class="page-header">
   <h1 appRouteFocus>My Training</h1>
 </header>
 
-<section class="card" aria-labelledby="session-title">
-  <h2 id="session-title">Training session</h2>
-  <p class="muted">Demo training session · Simulated measurements</p>
-  <p class="session-status" [class.active]="state() === 'ACTIVE'" role="status">
-    {{ state() ?? 'No session' }}
-    @if (state() === 'COMPLETED') {
-      · {{ session()?.intensity }}
-    }
-  </p>
-  <div class="session-controls">
-    <app-intensity-selector
-      [value]="intensity()"
-      [busy]="busy()"
-      (selection)="selectIntensity($event)"
-    />
-    <app-training-controls [state]="state()" [busy]="busy()" (command)="control($event)" />
-  </div>
-  @if (busy()) {
-    <p role="status" class="muted feedback">Updating session…</p>
-  }
-  @if (error()) {
-    <p role="alert" class="feedback error">{{ error() }}</p>
-  }
-</section>
-
-@if (session(); as current) {
-  @if (current.state === 'COMPLETED') {
-    <app-session-summary [session]="current" />
-  }
+<app-load-state
+  subject="athlete profile"
+  [loading]="profile.isLoading()"
+  [failed]="!!profile.error()"
+  [message]="error()"
+  (retry)="profile.reload()"
+/>
+@if (profile.hasValue()) {
+  <app-training-session-panel [athlete]="profile.value()" />
 }
-
-<section aria-labelledby="metrics-title">
-  <h2 id="metrics-title">Performance metrics</h2>
-  <app-training-metrics [session]="session()" />
-</section>
-
-<section class="charts" aria-label="Recent training measurements">
-  <app-training-chart
-    class="heart-rate-chart"
-    label="Heart rate"
-    unit="BPM"
-    [points]="heartRate()"
-  />
-  <app-training-chart label="Speed" unit="km/h" [points]="speed()" />
-</section>

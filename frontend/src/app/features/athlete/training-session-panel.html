@@ -1,0 +1,68 @@
+<app-load-state
+  subject="training session"
+  [loading]="training.loading()"
+  [failed]="!!training.loadError()"
+  [message]="training.loadError()"
+  (retry)="training.refresh()"
+/>
+
+@if (training.ready()) {
+  <section class="card" aria-labelledby="session-title" [attr.aria-busy]="busy()">
+    <h2 id="session-title">{{ overview() ? 'Training overview' : 'Training session' }}</h2>
+    <p class="session-status" [class.active]="state() === 'ACTIVE'" role="status">
+      @let current = session();
+      {{ current ? current.state + ' · ' + current.intensity : 'No session' }}
+    </p>
+    @if (!overview()) {
+      @if (!training.canTrain()) {
+        <p class="muted">
+          This athlete is deactivated. An unfinished session can be paused or stopped.
+        </p>
+      }
+      <div class="session-controls">
+        <app-intensity-selector
+          [value]="intensity()"
+          [busy]="busy() || !training.canTrain()"
+          (selection)="selectIntensity($event)"
+        />
+        <app-training-controls
+          [state]="state()"
+          [busy]="busy()"
+          [canTrain]="training.canTrain()"
+          (command)="control($event)"
+        />
+      </div>
+      @if (training.updating()) {
+        <p role="status" class="muted feedback">Updating session…</p>
+      }
+      @if (training.commandError()) {
+        <p role="alert" class="feedback error">{{ training.commandError() }}</p>
+      }
+    }
+  </section>
+
+  @if (!overview()) {
+    @if (session(); as current) {
+      @if (current.state === 'COMPLETED') {
+        <app-session-summary [session]="current" [samples]="samples()" />
+      }
+    }
+  }
+  <section aria-labelledby="metrics-title">
+    <h2 id="metrics-title">Performance metrics</h2>
+    <p class="muted">Heart rate, speed and distance are simulated in this browser.</p>
+    <app-training-metrics [durationMs]="durationMs()" [samples]="samples()" />
+  </section>
+
+  @if (!overview()) {
+    <section class="charts" aria-label="Recent simulated training measurements">
+      <app-training-chart
+        class="heart-rate-chart"
+        label="Simulated heart rate"
+        unit="BPM"
+        [points]="heartRate()"
+      />
+      <app-training-chart label="Simulated speed" unit="km/h" [points]="speed()" />
+    </section>
+  }
+}
