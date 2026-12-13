@@ -30,6 +30,9 @@ public final class MeasurementDtos {
         }
     }
 
+    public record Sample(long measurementId, UUID sampleId, long sessionId, long athleteId,
+                         Instant recordedAt, Instant receivedAt, int heartRateBpm,
+                         BigDecimal speedMps, BigDecimal distanceM) {}
     public record Receipt(long measurementId, UUID sampleId, long sessionId, Instant receivedAt) {}
     public record Snapshot(Instant asOf, List<Session> sessions) {}
     public record Session(long sessionId, long athleteId, SessionState state, Intensity intensity,

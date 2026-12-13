@@ -1,6 +1,6 @@
 import { DecimalPipe } from '@angular/common';
 import { Component, computed, input } from '@angular/core';
-import { DemoMeasurement } from './mock-measurements';
+import { Measurement } from '../../core/api/training-session-api';
 
 export function formatDuration(ms: number): string {
   const seconds = Math.floor(ms / 1_000);
@@ -52,17 +52,9 @@ export class MetricCard {
   imports: [DecimalPipe, MetricCard],
   template: `
     <dl>
-      <app-metric-card
-        label="Simulated heart rate"
-        [value]="latest()?.heartRateBpm ?? null"
-        unit="BPM"
-      />
-      <app-metric-card label="Simulated speed" [value]="speedKmh() | number: '1.1-1'" unit="km/h" />
-      <app-metric-card
-        label="Simulated distance"
-        [value]="distanceKm() | number: '1.2-3'"
-        unit="km"
-      />
+      <app-metric-card label="Heart rate" [value]="latest()?.heartRateBpm ?? null" unit="BPM" />
+      <app-metric-card label="Speed" [value]="speedKmh() | number: '1.1-1'" unit="km/h" />
+      <app-metric-card label="Distance" [value]="distanceKm() | number: '1.2-3'" unit="km" />
       <app-metric-card label="Active duration" [value]="duration()" />
     </dl>
   `,
@@ -76,7 +68,7 @@ export class MetricCard {
   `,
 })
 export class TrainingMetrics {
-  readonly samples = input.required<readonly DemoMeasurement[]>();
+  readonly samples = input.required<readonly Measurement[]>();
   readonly durationMs = input.required<number | null>();
   readonly latest = computed(() => this.samples().at(-1));
   readonly speedKmh = computed(() => {
@@ -85,7 +77,7 @@ export class TrainingMetrics {
   });
   readonly distanceKm = computed(() => {
     const latest = this.latest();
-    return latest ? latest.distanceMetres / 1_000 : null;
+    return latest ? latest.distanceM / 1_000 : null;
   });
   readonly duration = computed(() => {
     const ms = this.durationMs();

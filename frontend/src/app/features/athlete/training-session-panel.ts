@@ -8,10 +8,10 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { AuthService } from '../../core/auth/auth';
 import { AthleteProfile } from '../../core/api/athlete-api';
 import { Intensity, TrainingCommand } from '../../core/api/training-session-api';
 import { LoadState } from '../../shared/load-state';
-import { DemoTrainingMeasurements } from './demo-training-measurements';
 import { SessionSummary } from './session-summary';
 import { TrainingChart } from './training-chart';
 import { IntensitySelector, TrainingControls } from './training-controls';
@@ -33,6 +33,7 @@ import { TrainingSessionStore } from './training-session-store';
   host: { '(document:visibilitychange)': 'refreshVisible()' },
 })
 export class TrainingSessionPanel {
+  private readonly auth = inject(AuthService);
   private readonly document = inject(DOCUMENT);
   readonly training = inject(TrainingSessionStore);
   readonly athlete = input.required<AthleteProfile>();
@@ -47,23 +48,27 @@ export class TrainingSessionPanel {
     const session = this.session();
     return session && session.state !== 'COMPLETED' ? session.intensity : this.initialIntensity();
   });
-  readonly samples = inject(DemoTrainingMeasurements).samples;
-  private readonly recentSamples = computed(() => this.samples().slice(-60));
+  readonly samples = this.training.samples;
+
   readonly heartRate = computed(() =>
-    this.recentSamples().map(({ recordedAt, heartRateBpm }) => ({
+    this.samples().map(({ recordedAt, heartRateBpm }) => ({
       recordedAt,
       value: heartRateBpm,
     })),
   );
   readonly speed = computed(() =>
-    this.recentSamples().map(({ recordedAt, speedMps }) => ({ recordedAt, value: speedMps * 3.6 })),
+    this.samples().map(({ recordedAt, speedMps }) => ({ recordedAt, value: speedMps * 3.6 })),
   );
 
   constructor() {
-    effect(() => {
+    effect((onCleanup) => {
       const athlete = this.athlete();
       this.initialIntensity.set('RESTING');
+      onCleanup(() => this.training.close());
       untracked(() => void this.training.open(athlete));
+    });
+    effect(() => {
+      if (!this.auth.user()) untracked(() => this.training.close());
     });
     effect((onCleanup) => {
       if (this.state() !== 'ACTIVE') return;

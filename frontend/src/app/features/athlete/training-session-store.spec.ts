@@ -6,7 +6,7 @@ import { AuthService } from '../../core/auth/auth';
 import { athleteProfile, provideTestAthletes } from '../../testing/athlete-fixture';
 import { provideTestAuth, testPassword } from '../../testing/auth-fixture';
 import { provideTestTraining, trainingSession } from '../../testing/training-fixture';
-import { DemoTrainingMeasurements } from './demo-training-measurements';
+import { TrainingWebSocket } from '../../core/websocket/training-websocket';
 import { TrainingSessionStore } from './training-session-store';
 
 describe('TrainingSessionStore', () => {
@@ -23,7 +23,6 @@ describe('TrainingSessionStore', () => {
         provideTestAthletes(),
         provideTestTraining(),
         TrainingSessionStore,
-        DemoTrainingMeasurements,
       ],
     });
     auth = TestBed.inject(AuthService);
@@ -123,29 +122,120 @@ describe('TrainingSessionStore', () => {
     expect(store.ready()).toBe(true);
   });
 
-  it('extrapolates active duration locally and keeps demo samples outside the session', async () => {
-    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
-    try {
-      const demo = TestBed.inject(DemoTrainingMeasurements);
-      const now = vi.spyOn(performance, 'now').mockReturnValue(100);
-      const current = vi
-        .spyOn(api, 'current')
-        .mockResolvedValue({ ...trainingSession, activeDurationMs: 1_000 });
-      await store.open(athleteProfile);
-      TestBed.tick();
-      expect(store.durationAt(600)).toBe(1_500);
-      vi.advanceTimersByTime(2_000);
-      expect(demo.samples()).toHaveLength(1);
-      expect(store.session()).not.toHaveProperty('measurements');
-      current.mockResolvedValue({ ...trainingSession, state: 'PAUSED', activeDurationMs: 3_000 });
-      await store.refresh();
-      TestBed.tick();
-      vi.advanceTimersByTime(10_000);
-      expect(demo.samples()).toHaveLength(1);
-      expect(store.durationAt(20_000)).toBe(3_000);
-      now.mockRestore();
-    } finally {
-      vi.useRealTimers();
+  it('interpolates active time and freezes it on a live pause, ignoring an older resume', async () => {
+    const connect = vi.spyOn(TestBed.inject(TrainingWebSocket), 'connect');
+    const now = vi.spyOn(performance, 'now').mockReturnValue(100);
+    await store.open(athleteProfile);
+    const update = connect.mock.calls[0][1];
+    update(trainingSession);
+    expect(store.durationAt(600)).toBe(500);
+    update({
+      ...trainingSession,
+      state: 'PAUSED',
+      activeDurationMs: 3000,
+      asOf: '2026-01-01T10:00:03Z',
+    });
+    update(trainingSession);
+    expect(store.durationAt(20000)).toBe(3000);
+    now.mockRestore();
+  });
+
+  it('keeps Pause and Resume events when an older or tied REST snapshot arrives late', async () => {
+    const connect = vi.spyOn(TestBed.inject(TrainingWebSocket), 'connect');
+    const current = vi.spyOn(api, 'current').mockResolvedValueOnce(trainingSession);
+    await store.open(athleteProfile);
+    const update = connect.mock.calls[0][1];
+    const paused: TrainingSession = {
+      ...trainingSession,
+      state: 'PAUSED',
+      activeDurationMs: 3000,
+      asOf: '2026-01-01T10:00:03.000002Z',
+    };
+    const resumed = { ...paused, state: 'ACTIVE' as const, asOf: '2026-01-01T10:00:08Z' };
+    for (const event of [paused, resumed]) {
+      let finish!: (snapshot: TrainingSession) => void;
+      current.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
+      const recovery = store.refresh();
+      update(event);
+      finish(
+        event === paused
+          ? { ...trainingSession, asOf: '2026-01-01T10:00:03.000001Z' }
+          : { ...paused, asOf: '2026-01-01T10:00:08.000Z' },
+      );
+      await recovery;
+      expect(store.session()).toEqual(event);
     }
+  });
+
+  it('merges reconnect data with live samples, isolates sessions and cleans up', async () => {
+    const live = TestBed.inject(TrainingWebSocket);
+    const connect = vi.spyOn(live, 'connect');
+    const current = vi.spyOn(api, 'current').mockResolvedValue(trainingSession);
+    await store.open(athleteProfile);
+    const [, update, receive, reconnect] = connect.mock.calls[0];
+    const sample = {
+      sessionId: 21,
+      athleteId: 2,
+      sampleId: 'a',
+      measurementId: 1,
+      recordedAt: trainingSession.asOf,
+      receivedAt: trainingSession.asOf,
+      heartRateBpm: 120,
+      speedMps: 2,
+      distanceM: 3,
+    };
+    vi.spyOn(api, 'measurements').mockResolvedValueOnce([sample]);
+    reconnect();
+    receive({ ...sample, sampleId: 'b', measurementId: 2, recordedAt: '2026-01-01T10:00:02Z' });
+    receive({ ...sample, athleteId: 3, sampleId: 'c' });
+    await vi.waitFor(() => expect(store.samples()).toHaveLength(2));
+    receive(sample);
+    expect(store.samples().map((s) => s.sampleId)).toEqual(['a', 'b']);
+    expect(current).toHaveBeenCalledTimes(2);
+    update({ ...trainingSession, id: 22 });
+    receive(sample);
+    expect(store.samples()).toEqual([]);
+    const disconnect = vi.spyOn(live, 'disconnect');
+    store.close();
+    update(trainingSession);
+    expect(store.session()).toBeNull();
+    expect(disconnect).toHaveBeenCalledOnce();
+  });
+
+  it('keeps only the latest 60 points and ignores a late REST result after switching athletes', async () => {
+    auth.logout();
+    await auth.login('coach@example.test', testPassword);
+    const connect = vi.spyOn(TestBed.inject(TrainingWebSocket), 'connect');
+    vi.spyOn(api, 'current')
+      .mockResolvedValueOnce(trainingSession)
+      .mockResolvedValueOnce({ ...trainingSession, id: 22, athleteId: 3 });
+    let resolve!: (samples: Awaited<ReturnType<TrainingSessionApi['measurements']>>) => void;
+    vi.spyOn(api, 'measurements').mockReturnValueOnce(
+      new Promise((done) => {
+        resolve = done;
+      }),
+    );
+    await store.open(athleteProfile);
+    const sample = {
+      sessionId: 21,
+      athleteId: 2,
+      sampleId: 'a',
+      measurementId: 1,
+      recordedAt: trainingSession.asOf,
+      receivedAt: trainingSession.asOf,
+      heartRateBpm: 120,
+      speedMps: 2,
+      distanceM: 3,
+    };
+    const receive = connect.mock.calls[0][2];
+    for (let i = 61; i > 0; i--) receive({ ...sample, sampleId: String(i), measurementId: i });
+    expect(store.samples()).toHaveLength(60);
+    expect(store.samples()[0].measurementId).toBe(2);
+    await store.open({ ...athleteProfile, id: 3 });
+    resolve([sample]);
+    receive(sample);
+    await Promise.resolve();
+    expect(store.samples()).toEqual([]);
+    expect(store.session()?.id).toBe(22);
   });
 });

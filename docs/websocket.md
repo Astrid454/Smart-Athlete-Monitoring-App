@@ -49,7 +49,7 @@ Measurement events carry the normalized values stored by [sensor ingestion](sens
 
 Keep training commands on REST. Subscribe to the athlete destination to discover starts, fetch the current session on entry or reconnect and subscribe to its measurements. After completion unsubscribe from that session's measurements. Compare session IDs and `asOf`, and use `sampleId` and `recordedAt` for readings. Asynchronous events can arrive out of order or race the REST response.
 
-Spring transaction listeners publish only after commit. Rejected requests, rollbacks and identical HTTP retries emit no second event. Live delivery is best effort. A connection gap or broker error can lose notifications. PostgreSQL remains authoritative. No replay or chart integration is included.
+Spring transaction listeners publish only after commit. Rejected requests, rollbacks and identical HTTP retries emit no second event. Live delivery is best effort. A connection gap or broker error can lose notifications. PostgreSQL remains authoritative. The broker has no replay. Angular restores the recent chart window through the [SAM-15 REST endpoint](athlete-training-ui.md#recent-measurements).
 
 ## Local verification
 

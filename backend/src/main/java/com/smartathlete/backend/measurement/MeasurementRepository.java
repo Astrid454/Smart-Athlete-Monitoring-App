@@ -27,6 +27,17 @@ class MeasurementRepository {
         }).optional();
     }
 
+    List<Sample> recent(long sessionId, long athleteId, int limit) {
+        return db.sql("""
+                select * from measurement where session_id = ?
+                order by recorded_at desc, id desc limit ?
+                """).params(sessionId, limit).query((rs, row) -> new Sample(
+                rs.getLong("id"), rs.getObject("sample_id", UUID.class), sessionId, athleteId,
+                rs.getTimestamp("recorded_at").toInstant(), rs.getTimestamp("received_at").toInstant(),
+                rs.getInt("heart_rate_bpm"), rs.getBigDecimal("speed_mps"), rs.getBigDecimal("distance_m")))
+                .list().reversed();
+    }
+
     Optional<Stored> bySample(UUID id) {
         return find("sample_id = ?", id);
     }

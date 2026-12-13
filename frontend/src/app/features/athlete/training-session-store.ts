@@ -3,12 +3,20 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { apiErrorMessage, httpStatus } from '../../core/api/api-error';
 import { AthleteApi, AthleteProfile } from '../../core/api/athlete-api';
 import {
+  Measurement,
   Intensity,
   TrainingCommand,
   TrainingSession,
   TrainingSessionApi,
 } from '../../core/api/training-session-api';
 import { AuthService, AuthUser } from '../../core/auth/auth';
+
+import { TrainingWebSocket } from '../../core/websocket/training-websocket';
+
+// Keep sub-millisecond precision for UTC Instants from Spring.
+function timestamp(value: string): string {
+  return value.slice(0, 19) + value.slice(19, -1).replace('.', '').padEnd(9, '0');
+}
 
 interface TrainingContext {
   readonly user: AuthUser;
@@ -17,6 +25,12 @@ interface TrainingContext {
 
 @Injectable()
 export class TrainingSessionStore {
+  private readonly live = inject(TrainingWebSocket);
+  private readonly readings = signal<Measurement[]>([]);
+  private refreshPending = false;
+  readonly connection = this.live.status;
+  readonly samples = computed(() => (this.currentContext() ? this.readings() : []));
+  readonly sampleError = signal(false);
   private readonly auth = inject(AuthService);
   private readonly api = inject(TrainingSessionApi);
   private readonly athletes = inject(AthleteApi);
@@ -45,14 +59,43 @@ export class TrainingSessionStore {
     if (!user || (user.role === 'ATHLETE' && user.id !== athlete.id)) return;
     const current = this.currentContext();
     if (!current || current.athleteId !== athlete.id) {
-      this.context.set({ user, athleteId: athlete.id });
-      this.snapshot.set(null);
-      this.pending.set(null);
+      this.close();
+      const context = { user, athleteId: athlete.id };
+      this.context.set(context);
+      this.live.connect(
+        athlete.id,
+        (session) => this.accept(context, session),
+        (sample) => this.merge(context, [sample]),
+        () => {
+          if (context !== this.currentContext()) return;
+          if (this.pending()) this.refreshPending = true;
+          else void this.refresh();
+        },
+      );
       this.initialized.set(false);
       this.commandFailure.set('');
       this.enabled.set(athlete.enabled);
     }
     await this.refresh();
+  }
+
+  close(): void {
+    this.live.disconnect();
+    this.context.set(null);
+    this.pending.set(null);
+    this.snapshot.set(null);
+    this.readings.set([]);
+    this.sampleError.set(false);
+    this.refreshPending = false;
+  }
+
+  private finish(context: TrainingContext): void {
+    if (context !== this.currentContext()) return;
+    this.pending.set(null);
+    if (this.refreshPending) {
+      this.refreshPending = false;
+      void this.refresh();
+    }
   }
 
   async refresh(): Promise<void> {
@@ -63,7 +106,7 @@ export class TrainingSessionStore {
     try {
       await this.synchronize(context, this.initialized());
     } finally {
-      if (this.currentContext() === context) this.pending.set(null);
+      this.finish(context);
     }
   }
 
@@ -115,9 +158,72 @@ export class TrainingSessionStore {
     return context?.user === this.auth.user() ? context : null;
   }
 
-  private accept(context: TrainingContext, session: TrainingSession | null): void {
+  private merge(context: TrainingContext, incoming: Measurement[]): void {
+    const current = this.session();
+    if (!current || context !== this.currentContext()) return;
+    const samples = new Map(this.readings().map((sample) => [sample.sampleId, sample]));
+    for (const sample of incoming) {
+      if (sample.sessionId === current.id && sample.athleteId === context.athleteId) {
+        samples.set(sample.sampleId, sample);
+      }
+    }
+    const sorted = [...samples.values()].sort(
+      (a, b) =>
+        timestamp(a.recordedAt).localeCompare(timestamp(b.recordedAt)) ||
+        a.measurementId - b.measurementId,
+    );
+    this.readings.set(sorted.slice(-60));
+  }
+
+  private async recover(context: TrainingContext, id: number): Promise<void> {
+    try {
+      const samples = await this.api.measurements(id);
+      if (context !== this.currentContext() || id !== this.session()?.id) return;
+      this.merge(context, samples);
+      this.sampleError.set(false);
+    } catch (error) {
+      if (context !== this.currentContext() || id !== this.session()?.id) return;
+      if ([401, 403, 404].includes(httpStatus(error) ?? 0)) {
+        this.accept(context, null);
+        this.loadFailure.set('Access to this training session was denied.');
+      } else this.sampleError.set(true);
+    }
+  }
+
+  private accept(context: TrainingContext, session: TrainingSession | null, refresh = false): void {
     if (this.currentContext() !== context) return;
+    const previous = this.session();
+    if (session && session.athleteId !== context.athleteId) return;
+    if (session && previous) {
+      if (session.id < previous.id) return;
+      // The command response and its STOMP notification can be identical.
+      if (
+        !refresh &&
+        session.id === previous.id &&
+        session.asOf === previous.asOf &&
+        session.state === previous.state &&
+        session.intensity === previous.intensity
+      )
+        return;
+      if (
+        session.id === previous.id &&
+        (timestamp(session.asOf) < timestamp(previous.asOf) ||
+          (previous.state === 'COMPLETED' && session.state !== 'COMPLETED'))
+      ) {
+        if (refresh) void this.recover(context, previous.id);
+        return;
+      }
+    }
+    const changed = previous?.id !== session?.id;
+    if (changed) {
+      this.readings.set([]);
+      this.sampleError.set(false);
+    }
+    this.live.watch(session?.state === 'COMPLETED' ? undefined : session?.id);
     this.snapshot.set(session ? { session, receivedAt: performance.now() } : null);
+    if (session && (refresh || changed || previous?.state !== session.state)) {
+      void this.recover(context, session.id);
+    }
   }
 
   private async synchronize(context: TrainingContext, recheckProfile = false): Promise<boolean> {
@@ -134,8 +240,19 @@ export class TrainingSessionStore {
         this.enabled.set(athlete.enabled);
       }
       const session = current ?? (previous && (await this.api.get(previous.id)));
-      this.accept(context, session);
       if (this.currentContext() !== context) return false;
+      const latest = this.session();
+      // On a timestamp tie, keep the event received while this REST read was in flight.
+      if (
+        latest &&
+        latest !== previous &&
+        latest.id === session?.id &&
+        timestamp(latest.asOf) === timestamp(session.asOf)
+      ) {
+        void this.recover(context, latest.id);
+      } else if (session || !latest) {
+        this.accept(context, session, true);
+      }
       this.initialized.set(true);
       return true;
     } catch (error) {
@@ -191,7 +308,7 @@ export class TrainingSessionStore {
         );
       }
     } finally {
-      if (this.currentContext() === context) this.pending.set(null);
+      this.finish(context);
     }
   }
 }

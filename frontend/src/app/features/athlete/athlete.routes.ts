@@ -1,11 +1,10 @@
 import { Routes } from '@angular/router';
-import { DemoTrainingMeasurements } from './demo-training-measurements';
 import { TrainingSessionStore } from './training-session-store';
 
 export const athleteRoutes: Routes = [
   {
     path: '',
-    providers: [TrainingSessionStore, DemoTrainingMeasurements],
+    providers: [TrainingSessionStore],
     children: [
       {
         path: '',

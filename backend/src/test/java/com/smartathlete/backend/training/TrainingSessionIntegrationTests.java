@@ -19,10 +19,12 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 import org.testcontainers.junit.jupiter.*;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import static org.assertj.core.api.Assertions.*;
+import static org.awaitility.Awaitility.await;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -38,6 +40,7 @@ class TrainingSessionIntegrationTests {
     @Autowired PasswordEncoder passwords;
     @Autowired AuthService auth;
     @Autowired TrainingSessionService sessions;
+    @Autowired TransactionTemplate transactions;
     @Autowired AthleteService athletes;
     @MockitoBean Clock clock;
     final Instant t = Instant.parse("2026-01-01T10:00:00Z");
@@ -72,6 +75,31 @@ class TrainingSessionIntegrationTests {
                 List.of(new SimpleGrantedAuthority("ROLE_" + role))));
         try { return action.get(); }
         finally { SecurityContextHolder.getContext().setAuthentication(previous); }
+    }
+
+    @Test void recentMeasurementsUseSessionAccessAndReturnNewestWindowChronologically() throws Exception {
+        long id = as(1, () -> sessions.start(3, intensity())).id();
+        String path = "/api/training-sessions/" + id + "/measurements";
+        mvc.perform(get(path)).andExpect(status().isUnauthorized());
+        for (String email : List.of("other@example.test", "other-athlete@example.test")) {
+            String token = auth.login(email, "fixture-password").accessToken();
+            mvc.perform(get(path).header("Authorization", bearer(token))).andExpect(status().isNotFound());
+        }
+        mvc.perform(get(path).header("Authorization", bearer(coachToken)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        jdbc.update("""
+                insert into measurement(session_id,sample_id,recorded_at,received_at,heart_rate_bpm,speed_mps,distance_m)
+                select ?,gen_random_uuid(),now()+n*interval '1 second',now(),100+n,2,n*2
+                from generate_series(1,61) n
+                """, id);
+        mvc.perform(get(path).header("Authorization", bearer(athleteToken)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(60))
+                .andExpect(jsonPath("$[0].heartRateBpm").value(102)).andExpect(jsonPath("$[59].distanceM").value(122));
+        mvc.perform(get(path).param("limit","1").header("Authorization", bearer(coachToken)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].athleteId").value(3)).andExpect(jsonPath("$[0].sampleId").exists());
+        mvc.perform(get(path).param("limit","101").header("Authorization", bearer(coachToken)))
+                .andExpect(status().isBadRequest());
     }
 
     @Test void restLifecycleAllowsBothRolesAndReturnsDurationAndLocation() throws Exception {
@@ -170,6 +198,30 @@ class TrainingSessionIntegrationTests {
         when(clock.instant()).thenReturn(t.minusSeconds(1));
         assertConflict(() -> as(1, () -> sessions.pause(id)));
         assertThat(jdbc.queryForObject("SELECT state FROM training_session WHERE id = ?", String.class, id)).isEqualTo("ACTIVE");
+    }
+
+    @Test void recoveryWaitsForConcurrentPauseAndResumeBeforeSamplingTime() throws Exception {
+        long id = as(1, () -> sessions.start(3, intensity())).id();
+        try (var pool = Executors.newSingleThreadExecutor()) {
+            for (boolean pause : new boolean[]{true, false}) {
+                Instant commandTime = t.plusSeconds(pause ? 10 : 30);
+                when(clock.instant()).thenReturn(commandTime);
+                var pending = transactions.execute(tx -> {
+                    as(1, () -> pause ? sessions.pause(id) : sessions.resume(id));
+                    int writer = jdbc.queryForObject("select pg_backend_pid()", Integer.class);
+                    var read = pool.submit(() -> as(3, () -> pause ? sessions.current(3) : sessions.get(id)));
+                    await().atMost(Duration.ofSeconds(5)).until(() -> jdbc.queryForObject("""
+                            select exists(select from pg_stat_activity where ? = any(pg_blocking_pids(pid)))
+                            """, Boolean.class, writer));
+                    when(clock.instant()).thenReturn(commandTime.plusSeconds(2));
+                    return read;
+                });
+                var snapshot = pending.get(5, TimeUnit.SECONDS);
+                assertThat(snapshot.state()).isEqualTo(pause ? SessionState.PAUSED : SessionState.ACTIVE);
+                assertThat(snapshot.asOf()).isEqualTo(commandTime.plusSeconds(2));
+                assertThat(snapshot.activeDurationMs()).isEqualTo(pause ? 10_000L : 12_000L);
+            }
+        }
     }
 
     @Test void concurrentStartsAndCommandsPreserveUniquenessAndDuration() throws Exception {

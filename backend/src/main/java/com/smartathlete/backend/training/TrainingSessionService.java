@@ -57,16 +57,24 @@ public class TrainingSessionService {
         return response;
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public SessionResponse current(long athleteId) {
         authorization.requireAccess(athleteId);
-        return SessionResponse.from(sessions.findUnfinished(athleteId).orElseThrow(this::notFound), now());
+        var snapshot = snapshot(sessions.findUnfinished(athleteId).orElseThrow(this::notFound));
+        if (snapshot.state() == SessionState.COMPLETED) throw notFound();
+        return snapshot;
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public SessionResponse get(long id) {
         TrainingSession session = find(id);
         authorization.requireAccess(session.getAthleteId());
+        return snapshot(session);
+    }
+
+    private SessionResponse snapshot(TrainingSession session) {
+        // Reload under the shared lock before sampling the clock, even if a command was in flight.
+        entities.refresh(session, LockModeType.PESSIMISTIC_READ);
         return SessionResponse.from(session, now());
     }
 
@@ -84,7 +92,7 @@ public class TrainingSessionService {
     private SessionResponse command(long id, Command command, Intensity intensity) {
         TrainingSession session = find(id);
         authorization.requireAccess(session.getAthleteId());
-        // Consistent order for every mutation: Athlete first, then session. Reads above never acquire locks.
+        // Consistent order for every mutation: Athlete first, then session.
         AppUser athlete = userLock.acquire(session.getAthleteId());
         entities.refresh(session, LockModeType.PESSIMISTIC_WRITE);
         if (command == Command.RESUME || command == Command.INTENSITY) requireEnabled(athlete);

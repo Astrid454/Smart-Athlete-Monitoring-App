@@ -10,10 +10,22 @@ The training screens read the current ACTIVE or PAUSED session from Spring Boot 
 
 Successful commands immediately apply the returned server snapshot. If the server reports a conflict or the browser cannot determine whether a command succeeded, the screen reloads session state without resending the command. If that read fails, the user must retry loading before issuing another command. The interface interpolates the displayed active duration from the latest backend snapshot while the session is ACTIVE. PAUSED and COMPLETED show the fixed duration returned by the backend. A completed session can appear in the summary immediately after Stop or when the screen detects that its previously displayed session has completed. A fresh page load fetches the unfinished session only.
 
-Coach and Athlete tabs can temporarily show different snapshots. There is no continuous polling or WebSocket update. Return to the tab or reopen the training screen to load changes made by the other user. The backend can reject a command based on stale state and the screen will then reconcile.
+## Live monitoring (SAM-15)
 
-## Demo measurements
+The Athlete dashboard, My Training and Coach Monitoring share the training panel. The Coach opens Monitoring from the assigned athlete list or profile. The Coach dashboard remains a preview. The [STOMP contract](websocket.md) supplies state, intensity and measurements. Commands still use REST.
 
-Heart rate, speed and distance are generated locally for the displayed session. Graphs, metric cards and the summary identify the simulated readings. The demo samples are kept in browser memory and are never sent to Spring Boot. Reloading clears those samples while preserving the server session, intensity and authoritative active duration. The Coach dashboard's sample monitoring counters and sample alerts remain demo content.
+The indicator shows Connected after STOMP CONNECTED, Reconnecting while the client retries closed connections every five seconds, or Disconnected when inactive or rejected. A rejected STOMP connection stops retries and triggers a REST access check. Reopen the page after resolving an access problem. Token expiry requires login again. Leaving the panel or signing out closes the socket without stopping training. A silent network failure may take time to detect. While offline the timer is an estimate based on the last known state.
 
-See the [frontend guide](../frontend/README.md) for local setup and test commands.
+On entry, reconnect and tab visibility, Angular reads the current session. It subscribes before reconciliation to capture concurrent updates. A known session that disappeared from current is fetched by ID to detect completion. The session ID and asOf prevent older snapshots from reverting the screen. The panel merges samples by sampleId, orders them by recordedAt and measurementId and retains the latest 60. On Stop the heart rate statistics cover only the displayed sample window. Distance is cumulative and comes from the last reading. Speed is multiplied by 3.6 for km/h and distance is divided by 1000 for km.
+
+### Recent measurements
+
+GET `/api/training-sessions/{sessionId}/measurements?limit=60` requires the same user JWT and ownership as reading the session. Limit defaults to 60 and accepts 1 through 100. The response is a chronological JSON array of the latest measurements with the fields of MEASUREMENT_RECORDED except type. An empty array indicates no readings. Invalid limits return 400, unauthenticated requests 401 and missing or inaccessible sessions 404. Recovery is limited to the live window.
+
+### Two-browser demo
+
+1. Start PostgreSQL, Spring Boot and the [connected simulator](sensor-ingestion.md), then run npm start in frontend. The development proxy forwards /api and the /ws upgrade to localhost:8080. Deployments must also proxy /ws with WebSocket upgrades enabled.
+2. In separate browser profiles sign in as Coach and the assigned Athlete. Open Monitoring and My Training respectively.
+3. Start as Coach, change intensity as Athlete, then pause and resume. Check both panels for matching status, frozen time on pause, metrics and plots.
+4. Interrupt one connection while the other user changes state. Restore connectivity and check that the latest readings and session state return. Refresh the Athlete tab and confirm that the session continues.
+5. Stop and compare both summaries. Switching athletes must clear the previous measurements.

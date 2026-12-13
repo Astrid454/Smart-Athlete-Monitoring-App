@@ -21,6 +21,18 @@ export interface TrainingSession {
   readonly asOf: string;
 }
 
+export interface Measurement {
+  readonly measurementId: number;
+  readonly sampleId: string;
+  readonly sessionId: number;
+  readonly athleteId: number;
+  readonly recordedAt: string;
+  readonly receivedAt: string;
+  readonly heartRateBpm: number;
+  readonly speedMps: number;
+  readonly distanceM: number;
+}
+
 @Injectable({ providedIn: 'root' })
 export class TrainingSessionApi {
   private readonly http = inject(HttpClient);
@@ -46,6 +58,15 @@ export class TrainingSessionApi {
 
   get(sessionId: number): Promise<TrainingSession> {
     return firstValueFrom(this.http.get<TrainingSession>(this.session(sessionId), this.options));
+  }
+
+  measurements(sessionId: number): Promise<Measurement[]> {
+    return firstValueFrom(
+      this.http.get<Measurement[]>(this.session(sessionId) + '/measurements', {
+        ...this.options,
+        params: { limit: 60 },
+      }),
+    );
   }
 
   transition(

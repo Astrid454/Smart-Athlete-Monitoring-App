@@ -2,7 +2,7 @@ import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, computed, input } from '@angular/core';
 import { formatDuration } from './training-metrics';
 import { TrainingSession } from '../../core/api/training-session-api';
-import { DemoMeasurement } from './mock-measurements';
+import { Measurement } from '../../core/api/training-session-api';
 
 @Component({
   selector: 'app-session-summary',
@@ -17,7 +17,7 @@ import { DemoMeasurement } from './mock-measurements';
           <dd>{{ duration() }}</dd>
         </div>
         <div>
-          <dt>Simulated distance</dt>
+          <dt>Distance</dt>
           <dd>
             @if (distanceKm() !== null) {
               {{ distanceKm() | number: '1.2-3' }} km
@@ -27,7 +27,7 @@ import { DemoMeasurement } from './mock-measurements';
           </dd>
         </div>
         <div>
-          <dt>Average simulated heart rate</dt>
+          <dt>Average HR (last {{ samples().length }} readings)</dt>
           <dd>
             {{ heartRate()?.average ?? 'No data' }}
             @if (heartRate()) {
@@ -36,7 +36,7 @@ import { DemoMeasurement } from './mock-measurements';
           </dd>
         </div>
         <div>
-          <dt>Peak simulated heart rate</dt>
+          <dt>Peak HR (last {{ samples().length }} readings)</dt>
           <dd>
             {{ heartRate()?.peak ?? 'No data' }}
             @if (heartRate()) {
@@ -65,11 +65,11 @@ import { DemoMeasurement } from './mock-measurements';
 })
 export class SessionSummary {
   readonly session = input.required<TrainingSession>();
-  readonly samples = input.required<readonly DemoMeasurement[]>();
+  readonly samples = input.required<readonly Measurement[]>();
   readonly duration = computed(() => formatDuration(this.session().activeDurationMs));
   readonly distanceKm = computed(() => {
     const latest = this.samples().at(-1);
-    return latest ? latest.distanceMetres / 1_000 : null;
+    return latest ? latest.distanceM / 1_000 : null;
   });
   readonly heartRate = computed(() => {
     const samples = this.samples();
