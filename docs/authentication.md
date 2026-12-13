@@ -6,6 +6,8 @@ There is no public registration API.
 
 ## Configuration
 
+The [WebSocket endpoint](websocket.md) accepts the same user JWT in STOMP CONNECT. The simulator key is restricted to REST ingestion and polling.
+
 For simulator-only credentials and the separate bearer token filter chain see [sensor ingestion](sensor-ingestion.md).
 
 Keep the existing database environment variables described in [database-setup.md](database-setup.md).

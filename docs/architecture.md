@@ -51,4 +51,4 @@ Publish live events only after the corresponding database transaction commits. P
 
 ## Deferred design
 
-Later issues will define database tables and indexes, endpoint paths and payloads, WebSocket event schemas, JWT lifecycle, simulator credentials and polling intervals, and detailed alert edge cases. The product scope and acceptance checks are recorded in [requirements.md](requirements.md).
+The [WebSocket contract](websocket.md) defines live training notifications after commit. Angular subscriptions, reconnect handling, alerts and detailed history remain separate issues. See [requirements.md](requirements.md) for product scope.

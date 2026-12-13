@@ -1,6 +1,8 @@
 package com.smartathlete.backend.training;
 
 import com.smartathlete.backend.auth.*;
+import com.smartathlete.backend.websocket.WebSocketEvents.*;
+import org.springframework.context.ApplicationEventPublisher;
 import jakarta.persistence.*;
 import jakarta.validation.Valid;
 import java.time.*;
@@ -22,9 +24,12 @@ public class TrainingSessionService {
     private final AthleteAuthorization authorization;
     private final UserLock userLock;
     private final Clock clock;
+    private final ApplicationEventPublisher events;
     @PersistenceContext private EntityManager entities;
 
-    public TrainingSessionService(TrainingSessionRepository sessions, AthleteAuthorization authorization, UserLock userLock, Clock clock) {
+    public TrainingSessionService(TrainingSessionRepository sessions, AthleteAuthorization authorization,
+            UserLock userLock, Clock clock, ApplicationEventPublisher events) {
+        this.events = events;
         this.sessions = sessions;
         this.authorization = authorization;
         this.userLock = userLock;
@@ -47,7 +52,9 @@ public class TrainingSessionService {
             }
             throw exception;
         }
-        return SessionResponse.from(session, now);
+        var response = SessionResponse.from(session, now);
+        events.publishEvent(new TrainingSessionEvent(EventType.SESSION_STARTED, response));
+        return response;
     }
 
     @Transactional(readOnly = true)
@@ -82,13 +89,24 @@ public class TrainingSessionService {
         entities.refresh(session, LockModeType.PESSIMISTIC_WRITE);
         if (command == Command.RESUME || command == Command.INTENSITY) requireEnabled(athlete);
         Instant now = now();
+        Intensity previous = session.getIntensity();
         switch (command) {
             case PAUSE -> session.pause(now);
             case RESUME -> session.resume(now);
             case COMPLETE -> session.complete(now);
             case INTENSITY -> session.changeIntensity(intensity, now);
         }
-        return SessionResponse.from(session, now);
+        var response = SessionResponse.from(session, now);
+        if (command != Command.INTENSITY || previous != session.getIntensity()) {
+            var type = switch (command) {
+                case PAUSE -> EventType.SESSION_PAUSED;
+                case RESUME -> EventType.SESSION_RESUMED;
+                case COMPLETE -> EventType.SESSION_COMPLETED;
+                case INTENSITY -> EventType.INTENSITY_CHANGED;
+            };
+            events.publishEvent(new TrainingSessionEvent(type, response));
+        }
+        return response;
     }
 
     private TrainingSession find(long id) { return sessions.findById(id).orElseThrow(this::notFound); }

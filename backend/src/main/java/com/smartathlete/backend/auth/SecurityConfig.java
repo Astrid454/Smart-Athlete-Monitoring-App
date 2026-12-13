@@ -101,15 +101,6 @@ public class SecurityConfig {
         cors.setAllowedHeaders(List.of("Authorization", "Content-Type"));
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/api/**", cors);
-        Converter<Jwt, AbstractAuthenticationToken> converter = jwt -> {
-            long id;
-            try { id = Long.parseLong(jwt.getSubject()); }
-            catch (NumberFormatException exception) { throw new BadCredentialsException("Invalid account"); }
-            AppUser user = users.findById(id).filter(AppUser::isEnabled)
-                    .orElseThrow(() -> new BadCredentialsException("Invalid account"));
-            return UsernamePasswordAuthenticationToken.authenticated(AccountPrincipal.from(user), null,
-                    List.of(new SimpleGrantedAuthority("ROLE_" + user.getRole().name())));
-        };
         return http
                 .cors(c -> c.configurationSource(source))
                 // Authentication is exclusively through the Authorization header, never cookies.
@@ -118,15 +109,28 @@ public class SecurityConfig {
                 .requestCache(c -> c.disable())
                 .formLogin(c -> c.disable()).httpBasic(c -> c.disable()).logout(c -> c.disable())
                 .authorizeHttpRequests(c -> c.requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/ws").permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(c -> c.authenticationEntryPoint((request, response, exception) ->
                             ApiErrors.write(response, 401, "Authentication failed"))
                         .accessDeniedHandler((request, response, exception) -> ApiErrors.write(response, 403, "Access denied")))
-                .oauth2ResourceServer(c -> c.jwt(j -> j.jwtAuthenticationConverter(converter))
+                .oauth2ResourceServer(c -> c.jwt(j -> j.jwtAuthenticationConverter(accountConverter(users)))
                         .authenticationEntryPoint((request, response, exception) -> {
                             response.setHeader("WWW-Authenticate", "Bearer");
                             ApiErrors.write(response, 401, "Authentication failed");
                         }))
                 .build();
+    }
+
+    public static Converter<Jwt, AbstractAuthenticationToken> accountConverter(AppUserRepository users) {
+        return jwt -> {
+            long id;
+            try { id = Long.parseLong(jwt.getSubject()); }
+            catch (NumberFormatException exception) { throw new BadCredentialsException("Invalid account"); }
+            AppUser user = users.findById(id).filter(AppUser::isEnabled)
+                    .orElseThrow(() -> new BadCredentialsException("Invalid account"));
+            return UsernamePasswordAuthenticationToken.authenticated(AccountPrincipal.from(user), null,
+                    List.of(new SimpleGrantedAuthority("ROLE_" + user.getRole().name())));
+        };
     }
 }
