@@ -90,7 +90,7 @@ describe('Coach workspace', () => {
     expect(page(harness).textContent).not.toContain('Sam Patel');
   });
 
-  it('filters the current page by name and links to the profile and monitoring preview', async () => {
+  it('filters the current page by name and links to the profile and live monitoring', async () => {
     const harness = await open('/coach/athletes');
     expect(page(harness).textContent).toContain('Deactivated');
     field(harness, 'athlete-search', ' RILEY ');
@@ -109,8 +109,8 @@ describe('Coach workspace', () => {
     expect(page(harness).textContent).toContain('170 bpm');
     await harness.navigateByUrl(links[1]);
     await refresh(harness);
-    expect(page(harness).textContent).toContain('Monitoring demo');
-    expect(page(harness).textContent).toContain('179 bpm');
+    expect(page(harness).textContent).toContain('No sensor measurements yet.');
+    expect(page(harness).textContent).not.toContain('179 bpm');
     expect(page(harness).textContent).not.toContain('181 bpm');
   });
 

@@ -1,3 +1,6 @@
+<div class="connection" role="status" [attr.data-state]="training.connection()">
+  {{ training.connection() }}
+</div>
 <app-load-state
   subject="training session"
   [loading]="training.loading()"
@@ -50,19 +53,25 @@
   }
   <section aria-labelledby="metrics-title">
     <h2 id="metrics-title">Performance metrics</h2>
-    <p class="muted">Heart rate, speed and distance are simulated in this browser.</p>
+    @if (training.sampleError()) {
+      <p class="muted">
+        Recent measurements unavailable. <button (click)="training.refresh()">Retry</button>
+      </p>
+    } @else if (!samples().length) {
+      <p class="muted">No sensor measurements yet.</p>
+    }
     <app-training-metrics [durationMs]="durationMs()" [samples]="samples()" />
   </section>
 
   @if (!overview()) {
-    <section class="charts" aria-label="Recent simulated training measurements">
+    <section class="charts" aria-label="Recent training measurements">
       <app-training-chart
         class="heart-rate-chart"
-        label="Simulated heart rate"
+        label="Heart rate"
         unit="BPM"
         [points]="heartRate()"
       />
-      <app-training-chart label="Simulated speed" unit="km/h" [points]="speed()" />
+      <app-training-chart label="Speed" unit="km/h" [points]="speed()" />
     </section>
   }
 }
