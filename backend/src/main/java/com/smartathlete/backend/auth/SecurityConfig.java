@@ -1,6 +1,10 @@
 package com.smartathlete.backend.auth;
 
 import java.time.Duration;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import org.springframework.core.annotation.Order;
+import org.springframework.security.oauth2.server.resource.introspection.BadOpaqueTokenException;
 import java.util.*;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
@@ -28,6 +32,30 @@ import com.nimbusds.jose.jwk.source.ImmutableSecret;
 @EnableMethodSecurity
 @EnableConfigurationProperties(JwtSettings.class)
 public class SecurityConfig {
+    @Bean
+    @Order(1)
+    SecurityFilterChain simulatorSecurity(HttpSecurity http,
+            @Value("${SIMULATOR_API_KEY:}") String key) throws Exception {
+        return http.securityMatcher("/api/simulator/**")
+                .csrf(c -> c.disable())
+                .sessionManagement(c -> c.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .requestCache(c -> c.disable())
+                .authorizeHttpRequests(c -> c
+                        .requestMatchers(HttpMethod.GET, "/api/simulator/sessions").hasAuthority("SIMULATOR_INGEST")
+                        .requestMatchers(HttpMethod.POST, "/api/simulator/measurements").hasAuthority("SIMULATOR_INGEST")
+                        .anyRequest().denyAll())
+                .oauth2ResourceServer(c -> c.opaqueToken(o -> o.introspector(token -> {
+                    if (key.isBlank() || key.length() < 32 || !MessageDigest.isEqual(key.getBytes(StandardCharsets.UTF_8),
+                            token.getBytes(StandardCharsets.UTF_8))) {
+                        throw new BadOpaqueTokenException("Invalid simulator credential");
+                    }
+                    return new DefaultOAuth2AuthenticatedPrincipal("simulator", Map.of("sub", "simulator"),
+                            List.of(new SimpleGrantedAuthority("SIMULATOR_INGEST")));
+                })).authenticationEntryPoint((request, response, error) ->
+                        ApiErrors.write(response, 401, "Authentication failed")))
+                .build();
+    }
+
     @Bean
     PasswordEncoder passwordEncoder() {
         return new DelegatingPasswordEncoder("bcrypt", Map.of("bcrypt", new BCryptPasswordEncoder(12)));

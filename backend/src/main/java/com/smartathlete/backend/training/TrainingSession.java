@@ -76,7 +76,7 @@ public class TrainingSession {
         this.intensity = intensity;
     }
 
-    long activeDuration(Instant now) {
+    public long activeDuration(Instant now) {
         if (state != SessionState.ACTIVE) return accumulatedActiveDurationMs;
         if (now.isBefore(lastActiveStartedAt)) throw conflict();
         return Math.addExact(accumulatedActiveDurationMs, Duration.between(lastActiveStartedAt, now).toMillis());
@@ -94,6 +94,7 @@ public class TrainingSession {
     public SessionState getState() { return state; }
     public Intensity getIntensity() { return intensity; }
     public Instant getStartedAt() { return startedAt; }
+    public Instant getLastActiveStartedAt() { return lastActiveStartedAt; }
     public Instant getCompletedAt() { return completedAt; }
     public short getThresholdBpm() { return thresholdBpm; }
 }

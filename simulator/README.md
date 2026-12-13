@@ -1,4 +1,16 @@
-# Standalone IoT simulator (SAM-12)
+# Java IoT simulator
+
+## Connected mode (SAM-13)
+
+Follow the [integrated setup and REST contract](../docs/sensor-ingestion.md) to set SIMULATOR_API_KEY in both processes. Build with `.\mvnw.cmd clean verify` and run the following from this directory, replacing 3 with the actual athlete ID.
+
+```powershell
+java "-Dathlete.3.scenario=HIGH_HEART_RATE" -jar target/simulator.jar --connected
+```
+
+Spring Boot supplies all sessions and controls in this mode. Stop the process with Ctrl+C. The default scenario is NORMAL. Configure `scenario`, `seed`, `high-heart-rate.delay-seconds` and `high-heart-rate.target-bpm` with prefix `athlete.<id>.` or `session.<id>.` in simulator.properties or as JVM properties before `-jar`. Session settings take priority over athlete settings. Jackson handles JSON and Maven Shade bundles it in the executable JAR.
+
+## Standalone mode (SAM-12)
 
 Use JDK 21 and the included Maven wrapper. The first build may need internet access for Maven and test dependencies. From the repository root in PowerShell, run
 
@@ -49,4 +61,4 @@ Each session has its own random generator seeded by `session.<id>.seed` or the s
 - Before changing speed, add `speedKmh * elapsedSeconds / 3600` to distance in km. Pause, stop and intensity changes also account for partial active intervals. Resume resets the time reference.
 - Each `SensorReading` contains a UUID, session ID, UTC instant, rounded BPM, `speedMps = speedKmh / 3.6` and `distanceM = distanceKm * 1000`. The console displays km/h and km.
 
-The manager serializes commands and console publication under one lock. Keep the output consumer quick. Future HTTP delivery should queue readings outside the simulation work to avoid blocking other sessions.
+The standalone manager serializes commands and console publication under one lock. Connected mode uses separate bounded queues for HTTP delivery.

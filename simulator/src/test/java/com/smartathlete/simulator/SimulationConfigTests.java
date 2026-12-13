@@ -22,12 +22,12 @@ class SimulationConfigTests {
         settings.setProperty("session.102.high-heart-rate.target-bpm", "192");
         var config = new SimulationConfig(settings);
         assertEquals(500, config.intervalMs);
-        assertEquals(6, config.delaySeconds(102));
-        assertEquals(192, config.highTarget(102));
-        assertEquals(20, config.delaySeconds(101));
-        assertEquals(185, config.highTarget(101));
-        assertEquals(1001, config.seed(101));
-        assertEquals(42, config.seed(42));
+        assertEquals(6, config.delaySeconds(102, 2));
+        assertEquals(192, config.highTarget(102, 2));
+        assertEquals(20, config.delaySeconds(101, 1));
+        assertEquals(185, config.highTarget(101, 1));
+        assertEquals(1001, config.seed(101, 1));
+        assertEquals(42, config.seed(42, 1));
     }
 
     @Test
