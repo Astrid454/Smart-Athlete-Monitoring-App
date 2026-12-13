@@ -21,6 +21,17 @@ export interface TrainingSession {
   readonly asOf: string;
 }
 
+export interface HeartRateAlert {
+  readonly alertId: number;
+  readonly athleteId: number;
+  readonly sessionId: number;
+  readonly measurementId: number;
+  readonly heartRateBpm: number;
+  readonly thresholdBpm: number;
+  readonly recordedAt: string;
+  readonly createdAt: string;
+}
+
 export interface Measurement {
   readonly measurementId: number;
   readonly sampleId: string;
@@ -58,6 +69,15 @@ export class TrainingSessionApi {
 
   get(sessionId: number): Promise<TrainingSession> {
     return firstValueFrom(this.http.get<TrainingSession>(this.session(sessionId), this.options));
+  }
+
+  alerts(athleteId: number): Promise<HeartRateAlert[]> {
+    return firstValueFrom(
+      this.http.get<HeartRateAlert[]>(
+        this.base + '/athletes/' + athleteId + '/alerts',
+        this.options,
+      ),
+    );
   }
 
   measurements(sessionId: number): Promise<Measurement[]> {

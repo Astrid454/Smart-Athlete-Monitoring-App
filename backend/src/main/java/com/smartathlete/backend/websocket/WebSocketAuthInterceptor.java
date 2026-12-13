@@ -17,7 +17,7 @@ import org.springframework.web.socket.messaging.SessionDisconnectEvent;
 
 @Component
 class WebSocketAuthInterceptor implements ChannelInterceptor {
-    private static final Pattern ATHLETE = Pattern.compile("/topic/athletes/([1-9][0-9]*)/sessions");
+    private static final Pattern ATHLETE = Pattern.compile("/topic/athletes/([1-9][0-9]*)/(?:sessions|alerts)");
     private static final Pattern SESSION = Pattern.compile("/topic/sessions/([1-9][0-9]*)/measurements");
     private record Login(AccountPrincipal account, Instant expiresAt) {}
     private final ConcurrentHashMap<String, Login> logins = new ConcurrentHashMap<>();

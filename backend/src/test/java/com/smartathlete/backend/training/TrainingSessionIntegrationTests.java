@@ -77,6 +77,12 @@ class TrainingSessionIntegrationTests {
         finally { SecurityContextHolder.getContext().setAuthentication(previous); }
     }
 
+    @Test void unrelatedCoachCannotReadAlertHistory() throws Exception {
+        String token = auth.login("other@example.test", "fixture-password").accessToken();
+        mvc.perform(get("/api/athletes/3/alerts").header("Authorization", bearer(token)))
+                .andExpect(status().isNotFound());
+    }
+
     @Test void recentMeasurementsUseSessionAccessAndReturnNewestWindowChronologically() throws Exception {
         long id = as(1, () -> sessions.start(3, intensity())).id();
         String path = "/api/training-sessions/" + id + "/measurements";

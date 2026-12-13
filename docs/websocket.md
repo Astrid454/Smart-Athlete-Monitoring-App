@@ -12,6 +12,7 @@ Spring Boot serves STOMP 1.2 over native WebSocket at `ws://localhost:8080/ws`. 
 | Destination | Events | Access check |
 | --- | --- | --- |
 | `/topic/athletes/{athleteId}/sessions` | SESSION_STARTED, SESSION_PAUSED, SESSION_RESUMED, SESSION_COMPLETED, INTENSITY_CHANGED | The athlete or their assigned coach |
+| `/topic/athletes/{athleteId}/alerts` | HEART_RATE_ALERT | The athlete or their assigned coach |
 | `/topic/sessions/{sessionId}/measurements` | MEASUREMENT_RECORDED | The same rule using the persisted session's athlete |
 
 The REST JWT decoder verifies the signature and claims at CONNECT. A valid enabled account is required. The simulator service key cannot authenticate STOMP. The server retains only the authenticated account and JWT expiry per connection for message checks. Spring manages subscriptions and disconnects.
@@ -61,3 +62,18 @@ With Docker running, from `backend/` run
 ```
 
 The integration test uses PostgreSQL Testcontainers, a random HTTP port and real Java STOMP clients. It submits a reading through the simulator HTTP API with a temporary service key, prints the events received by both clients and verifies rejection of other accounts. Search for `WS DEMO` in the output. See the [ingestion test instructions](sensor-ingestion.md) to include the optional simulator JAR test.
+
+## Heart rate alerts (SAM-16)
+
+Subscribe alongside the athlete session topic. The backend publishes after commit. Alert and measurement events can arrive in either order. Merge [recent alerts](heart-rate-alerts.md) by alertId on entry and reconnect.
+
+```json
+{
+  "type": "HEART_RATE_ALERT",
+  "alert": {
+    "alertId": 15, "athleteId": 2, "sessionId": 101, "measurementId": 524,
+    "heartRateBpm": 174, "thresholdBpm": 170,
+    "recordedAt": "2026-12-13T10:15:32Z", "createdAt": "2026-12-13T10:15:32.125Z"
+  }
+}
+```

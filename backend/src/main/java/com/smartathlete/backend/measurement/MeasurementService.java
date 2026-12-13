@@ -1,5 +1,6 @@
 package com.smartathlete.backend.measurement;
 
+import com.smartathlete.backend.alerts.*;
 import com.smartathlete.backend.training.*;
 import com.smartathlete.backend.websocket.WebSocketEvents.*;
 import org.springframework.context.ApplicationEventPublisher;
@@ -20,12 +21,14 @@ class MeasurementService {
     private static final Logger log = LoggerFactory.getLogger(MeasurementService.class);
     private final TrainingSessionRepository sessions;
     private final MeasurementRepository measurements;
+    private final AlertRepository alerts;
     private final Clock clock;
     private final ApplicationEventPublisher events;
 
     MeasurementService(TrainingSessionRepository sessions, MeasurementRepository measurements, Clock clock,
-                       ApplicationEventPublisher events) {
+                       ApplicationEventPublisher events, AlertRepository alerts) {
         this.events = events;
+        this.alerts = alerts;
         this.sessions = sessions;
         this.measurements = measurements;
         this.clock = clock;
@@ -62,8 +65,16 @@ class MeasurementService {
         var inserted = measurements.insert(r, received);
         // Another session may have claimed this globally unique UUID concurrently.
         if (inserted.isEmpty()) return replay(measurements.bySample(r.sampleId()).orElseThrow(), r);
+        long measurementId = inserted.get().measurementId();
+        if (session.evaluateHeartRate(r.heartRateBpm())) {
+            short threshold = session.getThresholdBpm();
+            long alertId = alerts.insert(measurementId, threshold, received);
+            var alert = new AlertResponse(alertId, session.getAthleteId(), r.sessionId(), measurementId,
+                    r.heartRateBpm(), threshold, r.recordedAt(), received);
+            events.publishEvent(new AlertEvent(EventType.HEART_RATE_ALERT, alert));
+        }
         events.publishEvent(new MeasurementEvent(EventType.MEASUREMENT_RECORDED,
-                inserted.get().measurementId(), r.sampleId(), r.sessionId(), session.getAthleteId(),
+                measurementId, r.sampleId(), r.sessionId(), session.getAthleteId(),
                 r.recordedAt(), received, r.heartRateBpm(), r.speedMps(), r.distanceM()));
         log.info("Accepted sample {} for session {}", r.sampleId(), r.sessionId());
         return new Result(inserted.get(), true);

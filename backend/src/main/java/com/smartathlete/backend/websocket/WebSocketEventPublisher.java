@@ -27,6 +27,11 @@ class WebSocketEventPublisher {
         send("/topic/sessions/" + event.sessionId() + "/measurements", event);
     }
 
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void heartRateAlert(AlertEvent event) {
+        send("/topic/athletes/" + event.alert().athleteId() + "/alerts", event);
+    }
+
     private void send(String destination, Object event) {
         try {
             broker.convertAndSend(destination, event);

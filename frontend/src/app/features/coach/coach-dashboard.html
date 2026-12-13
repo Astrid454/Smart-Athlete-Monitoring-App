@@ -22,18 +22,11 @@
       [count]="preview.activeSessions"
       detail="Demo preview"
     />
-    <app-summary-card label="Recent alerts" [count]="preview.alerts.length" detail="Demo preview" />
   </section>
   <div class="dashboard-sections">
     <section class="card">
       <h2>Training now</h2>
       <p class="muted">Demo preview · {{ preview.label }} · {{ preview.status }}</p>
-    </section>
-    <section class="card">
-      <h2>Recent heart-rate alerts</h2>
-      @for (alert of preview.alerts; track alert.heartRateBpm) {
-        <p>{{ preview.label }} · {{ alert.heartRateBpm }} bpm</p>
-      }
     </section>
   </div>
 }

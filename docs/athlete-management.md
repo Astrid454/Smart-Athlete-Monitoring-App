@@ -47,6 +47,8 @@ The inclusive validation range defaults to **40–220 BPM**. Supply `ATHLETE_THR
 Startup rejects ranges that do not satisfy `1 <= min <= max <= 32767` (the PostgreSQL SMALLINT limit).
 The configured range applies to both POST and PUT; changing it does not rewrite existing accounts.
 
+Send the threshold as a JSON integer. Profile edits apply to future sessions. An ongoing session keeps its [original alert threshold](heart-rate-alerts.md).
+
 ## Listing and deactivation
 
 GET `/api/athletes?page=0&size=20` returns `content`, `page`, `size`, `totalElements`, and `totalPages`.

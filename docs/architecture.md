@@ -51,4 +51,4 @@ Publish live events only after the corresponding database transaction commits. P
 
 ## Deferred design
 
-The [WebSocket contract](websocket.md) defines live training notifications after commit. Angular subscriptions, reconnect handling, alerts and detailed history remain separate issues. See [requirements.md](requirements.md) for product scope.
+The [WebSocket contract](websocket.md) defines live training notifications after commit. Angular restores [live monitoring](athlete-training-ui.md) and [recent heart rate alerts](heart-rate-alerts.md) on reconnect. Detailed training history remains separate. See [requirements.md](requirements.md) for product scope.

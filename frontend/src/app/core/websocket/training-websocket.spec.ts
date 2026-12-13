@@ -17,7 +17,7 @@ describe('TrainingWebSocket', () => {
       .spyOn(Client.prototype, 'subscribe')
       .mockReturnValue({ id: '1', unsubscribe });
     const sync = vi.fn();
-    service.connect(2, vi.fn(), vi.fn(), sync);
+    service.connect(2, vi.fn(), vi.fn(), sync, vi.fn());
     const client = activate.mock.instances[0] as unknown as Client;
     expect(client.reconnectDelay).toBe(5000);
     expect(client.brokerURL).toMatch(/\/ws$/);
@@ -33,7 +33,11 @@ describe('TrainingWebSocket', () => {
     client.onConnect({} as IFrame);
     expect(sync).toHaveBeenCalledTimes(2);
     expect(service.status()).toBe('Connected');
-    const topics = ['/topic/athletes/2/sessions', '/topic/sessions/21/measurements'];
+    const topics = [
+      '/topic/athletes/2/sessions',
+      '/topic/athletes/2/alerts',
+      '/topic/sessions/21/measurements',
+    ];
     expect(subscribe.mock.calls.map((call) => call[0])).toEqual([...topics, ...topics]);
     vi.spyOn(client, 'connected', 'get').mockReturnValue(true);
     service.watch();

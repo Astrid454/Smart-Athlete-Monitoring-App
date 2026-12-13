@@ -43,6 +43,14 @@ public class TrainingSession {
         return session;
     }
 
+    /** Returns true only for the first accepted reading above the session threshold. */
+    public boolean evaluateHeartRate(int bpm) {
+        boolean above = bpm > thresholdBpm;
+        boolean started = above && !thresholdViolationActive;
+        thresholdViolationActive = above;
+        return started;
+    }
+
     void pause(Instant now) {
         requireState(SessionState.ACTIVE);
         long duration = activeDuration(now);

@@ -29,3 +29,7 @@ GET `/api/training-sessions/{sessionId}/measurements?limit=60` requires the same
 3. Start as Coach, change intensity as Athlete, then pause and resume. Check both panels for matching status, frozen time on pause, metrics and plots.
 4. Interrupt one connection while the other user changes state. Restore connectivity and check that the latest readings and session state return. Refresh the Athlete tab and confirm that the session continues.
 5. Stop and compare both summaries. Switching athletes must clear the previous measurements.
+
+## Heart rate alerts
+
+The [heart rate warning](heart-rate-alerts.md) shows the latest value above the session threshold. It clears on a reading at or below the threshold or on Stop. Monitoring and My Training include an expandable Alert history with up to 20 entries across sessions. The Athlete dashboard shows only the current warning. Restored history does not trigger a new announcement.

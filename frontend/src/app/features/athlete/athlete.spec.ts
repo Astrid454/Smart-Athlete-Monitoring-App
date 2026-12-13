@@ -30,6 +30,32 @@ describe('Athlete workspace', () => {
     });
   });
 
+  it('shows restored high readings without announcing history as a new alert', async () => {
+    await TestBed.inject(AuthService).login('athlete@example.test', testPassword);
+    const api = TestBed.inject(TrainingSessionApi);
+    const alert = {
+      alertId: 1,
+      athleteId: 2,
+      sessionId: 21,
+      measurementId: 1,
+      thresholdBpm: 170,
+      heartRateBpm: 184,
+      recordedAt: trainingSession.asOf,
+      createdAt: trainingSession.asOf,
+    };
+    vi.spyOn(api, 'current').mockResolvedValue(trainingSession);
+    vi.spyOn(api, 'alerts').mockResolvedValue([alert]);
+    vi.spyOn(api, 'measurements').mockResolvedValue([
+      { ...alert, receivedAt: alert.createdAt, sampleId: 'a', speedMps: 1, distanceM: 5 },
+    ]);
+    const harness = await RouterTestingHarness.create('/athlete/training');
+    await harness.fixture.whenStable();
+    const panel = harness.routeNativeElement!.querySelector('app-training-alerts')!;
+    expect(panel.textContent).toContain('Heart rate threshold exceeded');
+    expect(panel.querySelector('[role=alert]')).toBeNull();
+    expect(panel.querySelector('li')?.textContent).toContain('184 BPM');
+  });
+
   it('protects the training route for guests and coaches', async () => {
     const harness = await RouterTestingHarness.create('/athlete/training');
     const router = TestBed.inject(Router);
