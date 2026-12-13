@@ -52,20 +52,26 @@ final class SimulationConfig {
         return speeds.get(intensity);
     }
 
-    long seed(long id) {
-        return Long.parseLong(settings.getProperty("session." + id + ".seed", Long.toString(id)));
+    long seed(long id, long athlete) {
+        return Long.parseLong(setting(id, athlete, "seed", Long.toString(id)));
     }
 
-    long delaySeconds(long id) {
-        return Long.parseLong(scenarioSetting(id, "delay-seconds"));
+    long delaySeconds(long id, long athlete) {
+        String key = "high-heart-rate.delay-seconds";
+        return Long.parseLong(setting(id, athlete, key, settings.getProperty(key)));
     }
 
-    int highTarget(long id) {
-        return Integer.parseInt(scenarioSetting(id, "target-bpm"));
+    int highTarget(long id, long athlete) {
+        String key = "high-heart-rate.target-bpm";
+        return Integer.parseInt(setting(id, athlete, key, settings.getProperty(key)));
     }
 
-    private String scenarioSetting(long id, String name) {
-        String key = "high-heart-rate." + name;
-        return settings.getProperty("session." + id + "." + key, settings.getProperty(key));
+    SimulationScenario scenario(long id, long athlete) {
+        return SimulationScenario.valueOf(setting(id, athlete, "scenario", "NORMAL"));
+    }
+
+    private String setting(long id, long athlete, String key, String fallback) {
+        return settings.getProperty("session." + id + "." + key,
+                settings.getProperty("athlete." + athlete + "." + key, fallback));
     }
 }

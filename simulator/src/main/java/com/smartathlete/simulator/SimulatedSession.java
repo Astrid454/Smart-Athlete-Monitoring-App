@@ -17,6 +17,7 @@ final class SimulatedSession {
     double speedKmh;
     double distanceKm;
     Duration activeDuration = Duration.ZERO;
+    Instant activeSince;
     private Instant lastUpdatedAt;
 
     SimulatedSession(long id, long athleteId, Intensity intensity, SimulationScenario scenario,
@@ -25,9 +26,9 @@ final class SimulatedSession {
         this.athleteId = athleteId;
         this.intensity = intensity;
         this.scenario = scenario;
-        random = new Random(config.seed(id));
-        delaySeconds = config.delaySeconds(id);
-        highTarget = config.highTarget(id);
+        random = new Random(config.seed(id, athleteId));
+        delaySeconds = config.delaySeconds(id, athleteId);
+        highTarget = config.highTarget(id, athleteId);
         heartRateBpm = config.heartRate(intensity);
         speedKmh = config.speed(intensity);
         lastUpdatedAt = now;
@@ -37,10 +38,14 @@ final class SimulatedSession {
     double advanceTo(Instant now) {
         if (state != SessionState.ACTIVE || !now.isAfter(lastUpdatedAt)) return 0;
         Duration elapsed = Duration.between(lastUpdatedAt, now);
+        lastUpdatedAt = now;
+        return accumulate(elapsed);
+    }
+
+    double accumulate(Duration elapsed) {
         double seconds = elapsed.toSeconds() + elapsed.getNano() / 1e9;
         distanceKm += speedKmh * seconds / 3600.0;
         activeDuration = activeDuration.plus(elapsed);
-        lastUpdatedAt = now;
         return seconds;
     }
 

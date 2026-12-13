@@ -6,6 +6,8 @@ There is no public registration API.
 
 ## Configuration
 
+For simulator-only credentials and the separate bearer token filter chain see [sensor ingestion](sensor-ingestion.md).
+
 Keep the existing database environment variables described in [database-setup.md](database-setup.md).
 Supply these additional variables to the backend process; Spring Boot does not automatically read `.env`.
 
