@@ -146,6 +146,11 @@ class AthleteIntegrationTests {
     }
 
     @Test void validationAndDuplicatesReturnConsistentErrorsAndKeepDataUnchanged() throws Exception {
+        mvc.perform(put("/api/athletes/3").header("Authorization", bearer(coachToken)).contentType(MediaType.APPLICATION_JSON)
+                .content(updateBody("athlete@example.test", 170).replace("170", "170.5"))).andExpect(status().isBadRequest());
+        mvc.perform(post("/api/athletes").header("Authorization", bearer(coachToken)).contentType(MediaType.APPLICATION_JSON)
+                .content(createBody("new@example.test", "fixture-password", 170).replace("170", "170.5")))
+                .andExpect(status().isBadRequest());
         for (int threshold : List.of(39, 221, 0, 32768)) {
             mvc.perform(post("/api/athletes").header("Authorization", bearer(coachToken)).contentType(MediaType.APPLICATION_JSON)
                     .content(createBody("new@example.test", "fixture-password", threshold))).andExpect(status().isBadRequest());

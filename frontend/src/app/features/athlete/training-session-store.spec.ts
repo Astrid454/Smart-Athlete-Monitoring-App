@@ -238,4 +238,52 @@ describe('TrainingSessionStore', () => {
     expect(store.samples()).toEqual([]);
     expect(store.session()?.id).toBe(22);
   });
+
+  it('merges live and restored alerts, clears the warning on recovery and ignores late alerts', async () => {
+    const connect = vi.spyOn(TestBed.inject(TrainingWebSocket), 'connect');
+    vi.spyOn(api, 'current').mockResolvedValue(trainingSession);
+    await store.open(athleteProfile);
+    const [, update, receive, reconnect, notify] = connect.mock.calls[0];
+    const alert = {
+      alertId: 1,
+      athleteId: 2,
+      sessionId: 21,
+      measurementId: 1,
+      thresholdBpm: 170,
+      heartRateBpm: 175,
+      recordedAt: trainingSession.asOf,
+      createdAt: trainingSession.asOf,
+    };
+    notify(alert);
+    notify(alert);
+    notify({ ...alert, athleteId: 3, alertId: 3 });
+    expect(store.warning()).toMatchObject({ bpm: 175, live: true });
+    const sample = {
+      ...alert,
+      sampleId: 'a',
+      speedMps: 2,
+      distanceM: 3,
+      receivedAt: alert.createdAt,
+    };
+    receive(sample);
+    vi.spyOn(api, 'alerts').mockResolvedValue([alert]);
+    reconnect();
+    await vi.waitFor(() => expect(store.loading()).toBe(false));
+    expect(store.alerts()).toEqual([alert]);
+    receive({
+      ...sample,
+      sampleId: 'b',
+      measurementId: 2,
+      recordedAt: '2026-01-01T10:00:02Z',
+      heartRateBpm: 170,
+    });
+    notify({ ...alert, alertId: 2 });
+    expect(store.warning()).toBeNull();
+    expect(store.alerts()).toHaveLength(2);
+    update({ ...trainingSession, state: 'COMPLETED' });
+    expect(store.warning()).toBeNull();
+    store.close();
+    notify(alert);
+    expect(store.alerts()).toEqual([]);
+  });
 });

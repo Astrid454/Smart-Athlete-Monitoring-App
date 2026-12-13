@@ -154,6 +154,58 @@ class MeasurementIntegrationTests {
         assertThat(count(2)).isZero();
     }
 
+    int alerts() {
+        return db.queryForObject("select count(*) from heart_rate_alert", Integer.class);
+    }
+
+    @Test void detectsOnlyNewViolationsUsingTheSessionSnapshot() throws Exception {
+        db.update("update app_user set heart_rate_threshold_bpm=190 where id=2");
+        Instant time = Instant.now();
+        call(POST, key, reading(time).replace(":185", ":170"), 201);
+        assertThat(alerts()).isZero();
+        String first = reading(time.plusMillis(1));
+        call(POST, key, first, 201);
+        call(POST, key, reading(time.plusMillis(2)), 201);
+        call(POST, key, reading(time).replace(":185", ":145"), 409);
+        call(SESSION + "pause", jwt, "", 200);
+        call(POST, key, first, 200);
+        call(SESSION + "resume", jwt, "", 200);
+        Instant resumed = Instant.now().plusMillis(5);
+        call(POST, key, reading(resumed), 201);
+        assertThat(alerts()).isOne();
+        call(POST, key, reading(resumed.plusMillis(1)).replace(":185", ":170"), 201);
+        call(POST, key, first, 200);
+        call(POST, key, reading(resumed.plusMillis(2)), 201);
+        assertThat(alerts()).isEqualTo(2);
+        assertThat(db.queryForObject("select state from training_session where id=1", String.class)).isEqualTo("ACTIVE");
+        call(SESSION + "complete", jwt, "", 200);
+        call(POST, key, first, 200);
+        String path = "/athletes/2/alerts";
+        String history = call(path, jwt, null, 200);
+        assertThat(history).contains("\"thresholdBpm\":170", "\"heartRateBpm\":185", "\"sessionId\":1", "\"athleteId\":2");
+        assertThat(call(path, auth.login("a@example.test", "fixture-password").accessToken(), null, 200)).isEqualTo(history);
+        assertThat(call("/athletes/3/alerts", jwt, null, 200)).isEqualTo("[]");
+        call(path, null, null, 401);
+        call(path, auth.login("b@example.test", "fixture-password").accessToken(), null, 404);
+        assertThat(alerts()).isEqualTo(2);
+    }
+
+    @Test void historyReturnsNewestTwentyAcrossSessions() throws Exception {
+        Instant time = Instant.now();
+        for (int i = 0; i < 21; i++) {
+            call(POST, key, reading(time.plusMillis(2 * i)), 201);
+            call(POST, key, reading(time.plusMillis(2 * i + 1)).replace(":185", ":155"), 201);
+        }
+        call(SESSION + "complete", jwt, "", 200);
+        call("/athletes/2/sessions", jwt, "{\"intensity\":\"RUNNING\"}", 201);
+        call(POST, key, reading(Instant.now()).replace("sessionId\":1", "sessionId\":3"), 201);
+        var history = tools.jackson.databind.json.JsonMapper.builder().build()
+                .readTree(call("/athletes/2/alerts", jwt, null, 200));
+        assertThat(history.size()).isEqualTo(20);
+        assertThat(history.at("/0/sessionId").asLong()).isEqualTo(3);
+        assertThat(history.at("/19/alertId").asLong()).isEqualTo(3);
+    }
+
     @Test void simultaneousRetriesStoreOnlyOneRow() throws Exception {
         String body = reading(Instant.now());
         try (var pool = Executors.newVirtualThreadPerTaskExecutor()) {
@@ -163,6 +215,7 @@ class MeasurementIntegrationTests {
             assertThat(java.util.List.of(a.get(), b.get())).containsExactlyInAnyOrder(200, 201);
         }
         assertThat(count(1)).isOne();
+        assertThat(alerts()).isOne();
     }
 
     @Test void concurrentPauseOrCompletionOrdersWritesAgainstSessionLock() throws Exception {

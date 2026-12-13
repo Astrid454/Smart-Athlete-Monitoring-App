@@ -1,0 +1,46 @@
+@if (training.warning(); as warning) {
+  <section class="warning" [attr.role]="warning.live ? 'alert' : null">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+      <path d="M12 3 2 21h20L12 3Z" stroke-linejoin="round" />
+      <path d="M12 9v5m0 2v2" />
+    </svg>
+    <div>
+      <strong>Heart rate threshold exceeded</strong>
+      <div>
+        @if (training.session()?.state === 'PAUSED') {
+          Paused &middot;
+        }
+        Last reading at {{ warning.time | date: 'HH:mm:ss' }} &middot; Threshold
+        {{ training.session()?.thresholdBpm }} BPM
+      </div>
+    </div>
+    <b>{{ warning.bpm }} BPM</b>
+  </section>
+}
+
+@if (!overview()) {
+  <details class="card">
+    <summary>Alert history <span>Last 20 across sessions</span></summary>
+    @if (training.alertError()) {
+      <p class="muted">
+        Could not refresh alerts. <button (click)="training.refreshAlerts()">Retry</button>
+      </p>
+    }
+    @if (training.alerts().length) {
+      <ol aria-label="Recent heart rate alerts">
+        @for (alert of training.alerts(); track alert.alertId) {
+          <li>
+            <time [attr.datetime]="alert.recordedAt">{{
+              alert.recordedAt | date: 'MMM d, y HH:mm:ss'
+            }}</time>
+            <span>Session #{{ alert.sessionId }}</span>
+            <strong>{{ alert.heartRateBpm }} BPM</strong>
+            <span>Threshold {{ alert.thresholdBpm }} BPM</span>
+          </li>
+        }
+      </ol>
+    } @else if (!training.alertError()) {
+      <p class="muted">No heart rate alerts recorded.</p>
+    }
+  </details>
+}

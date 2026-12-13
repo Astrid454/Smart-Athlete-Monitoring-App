@@ -1,6 +1,6 @@
 import { DOCUMENT, Injectable, inject, signal } from '@angular/core';
 import { Client, StompSubscription } from '@stomp/stompjs';
-import { Measurement, TrainingSession } from '../api/training-session-api';
+import { HeartRateAlert, Measurement, TrainingSession } from '../api/training-session-api';
 import { AuthService } from '../auth/auth';
 
 @Injectable({ providedIn: 'root' })
@@ -17,6 +17,7 @@ export class TrainingWebSocket {
     onSession: (session: TrainingSession) => void,
     onMeasurement: (sample: Measurement) => void,
     synchronize: () => void,
+    onAlert: (alert: HeartRateAlert) => void,
   ): void {
     this.disconnect();
     const url = new URL('/ws', this.document.baseURI);
@@ -39,6 +40,13 @@ export class TrainingWebSocket {
           if (client !== this.client) return;
           const event = JSON.parse(frame.body);
           if (event.session?.athleteId === athleteId) onSession(event.session);
+        });
+        client.subscribe('/topic/athletes/' + athleteId + '/alerts', (frame) => {
+          if (client !== this.client) return;
+          const event = JSON.parse(frame.body);
+          if (event.type === 'HEART_RATE_ALERT' && event.alert?.athleteId === athleteId) {
+            onAlert(event.alert);
+          }
         });
         this.subscribeMeasurements(client, onMeasurement);
         this.status.set('Connected');

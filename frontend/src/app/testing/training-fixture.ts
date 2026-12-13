@@ -20,8 +20,11 @@ export function provideTestTraining(): Provider[] {
   const states = { pause: 'PAUSED', resume: 'ACTIVE', complete: 'COMPLETED' } as const;
   const api: Pick<
     TrainingSessionApi,
-    'measurements' | 'start' | 'current' | 'get' | 'transition' | 'setIntensity'
+    'alerts' | 'measurements' | 'start' | 'current' | 'get' | 'transition' | 'setIntensity'
   > = {
+    async alerts() {
+      return [];
+    },
     async measurements() {
       return [];
     },

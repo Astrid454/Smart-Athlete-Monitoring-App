@@ -16,6 +16,9 @@
       @let current = session();
       {{ current ? current.state + ' · ' + current.intensity : 'No session' }}
     </p>
+    @if (session(); as active) {
+      <p class="muted">Session HR threshold: {{ active.thresholdBpm }} BPM</p>
+    }
     @if (!overview()) {
       @if (!training.canTrain()) {
         <p class="muted">
@@ -51,6 +54,7 @@
       }
     }
   }
+  <app-training-alerts [overview]="overview()" />
   <section aria-labelledby="metrics-title">
     <h2 id="metrics-title">Performance metrics</h2>
     @if (training.sampleError()) {

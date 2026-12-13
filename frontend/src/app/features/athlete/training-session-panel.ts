@@ -13,6 +13,7 @@ import { AthleteProfile } from '../../core/api/athlete-api';
 import { Intensity, TrainingCommand } from '../../core/api/training-session-api';
 import { LoadState } from '../../shared/load-state';
 import { SessionSummary } from './session-summary';
+import { TrainingAlerts } from './training-alerts';
 import { TrainingChart } from './training-chart';
 import { IntensitySelector, TrainingControls } from './training-controls';
 import { TrainingMetrics } from './training-metrics';
@@ -24,6 +25,7 @@ import { TrainingSessionStore } from './training-session-store';
     IntensitySelector,
     LoadState,
     SessionSummary,
+    TrainingAlerts,
     TrainingChart,
     TrainingControls,
     TrainingMetrics,

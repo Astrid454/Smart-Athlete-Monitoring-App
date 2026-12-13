@@ -81,12 +81,12 @@ describe('Coach workspace', () => {
     )!;
   }
 
-  it('counts only assigned athletes and active sessions, and shows recent alerts', async () => {
+  it('counts only assigned athletes and active sessions without demo alerts', async () => {
     const harness = await open('/coach');
     const cards = page(harness).querySelectorAll('app-summary-card .value');
-    expect(Array.from(cards, (card) => card.textContent?.trim())).toEqual(['3', '1', '1']);
+    expect(Array.from(cards, (card) => card.textContent?.trim())).toEqual(['3', '1']);
     expect(page(harness).textContent).toContain('2 active · 1 deactivated');
-    expect(page(harness).textContent).toContain('179 bpm');
+    expect(page(harness).textContent).not.toContain('179 bpm');
     expect(page(harness).textContent).not.toContain('Sam Patel');
   });
 
@@ -301,6 +301,6 @@ describe('Coach workspace', () => {
     expect(
       page(harness).querySelector('app-summary-card:nth-child(2) .value')?.textContent?.trim(),
     ).toBe('1');
-    expect(page(harness).textContent).toContain('179 bpm');
+    expect(page(harness).textContent).not.toContain('179 bpm');
   });
 });

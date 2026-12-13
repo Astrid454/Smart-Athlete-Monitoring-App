@@ -3,6 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { apiErrorMessage, httpStatus } from '../../core/api/api-error';
 import { AthleteApi, AthleteProfile } from '../../core/api/athlete-api';
 import {
+  HeartRateAlert,
   Measurement,
   Intensity,
   TrainingCommand,
@@ -27,6 +28,10 @@ interface TrainingContext {
 export class TrainingSessionStore {
   private readonly live = inject(TrainingWebSocket);
   private readonly readings = signal<Measurement[]>([]);
+  private readonly history = signal<HeartRateAlert[]>([]);
+  private readonly liveAlert = signal<HeartRateAlert | null>(null);
+  readonly alerts = computed(() => (this.currentContext() ? this.history() : []));
+  readonly alertError = signal(false);
   private refreshPending = false;
   readonly connection = this.live.status;
   readonly samples = computed(() => (this.currentContext() ? this.readings() : []));
@@ -45,6 +50,20 @@ export class TrainingSessionStore {
   readonly session = computed(() =>
     this.currentContext() ? (this.snapshot()?.session ?? null) : null,
   );
+  readonly warning = computed(() => {
+    const session = this.session();
+    if (!session || session.state === 'COMPLETED') return null;
+    const latest = this.samples().at(-1);
+    const alert = this.liveAlert();
+    // STOMP may deliver the triggering alert before its measurement.
+    const live =
+      alert?.sessionId === session.id &&
+      (!latest || timestamp(alert.recordedAt) >= timestamp(latest.recordedAt));
+    const reading = live ? alert : latest;
+    if (!reading || reading.heartRateBpm <= session.thresholdBpm) return null;
+    return { bpm: reading.heartRateBpm, time: reading.recordedAt, live };
+  });
+
   readonly loading = computed(() => this.pending() === 'load');
   readonly updating = computed(() => this.pending() === 'command');
   readonly loadError = this.loadFailure.asReadonly();
@@ -71,6 +90,7 @@ export class TrainingSessionStore {
           if (this.pending()) this.refreshPending = true;
           else void this.refresh();
         },
+        (alert) => this.mergeAlerts(context, [alert], true),
       );
       this.initialized.set(false);
       this.commandFailure.set('');
@@ -82,6 +102,9 @@ export class TrainingSessionStore {
   close(): void {
     this.live.disconnect();
     this.context.set(null);
+    this.history.set([]);
+    this.liveAlert.set(null);
+    this.alertError.set(false);
     this.pending.set(null);
     this.snapshot.set(null);
     this.readings.set([]);
@@ -156,6 +179,39 @@ export class TrainingSessionStore {
   private currentContext(): TrainingContext | null {
     const context = this.context();
     return context?.user === this.auth.user() ? context : null;
+  }
+
+  private mergeAlerts(context: TrainingContext, incoming: HeartRateAlert[], live = false): void {
+    if (context !== this.currentContext()) return;
+    const alerts = new Map(this.history().map((alert) => [alert.alertId, alert]));
+    for (const alert of incoming) {
+      if (alert.athleteId !== context.athleteId || alerts.has(alert.alertId)) continue;
+      alerts.set(alert.alertId, alert);
+      if (live && alert.alertId > (this.liveAlert()?.alertId ?? 0)) this.liveAlert.set(alert);
+    }
+    const sorted = [...alerts.values()].sort(
+      (a, b) =>
+        timestamp(b.createdAt).localeCompare(timestamp(a.createdAt)) || b.alertId - a.alertId,
+    );
+    this.history.set(sorted.slice(0, 20));
+  }
+
+  async refreshAlerts(): Promise<void> {
+    const context = this.currentContext();
+    if (!context) return;
+    try {
+      const alerts = await this.api.alerts(context.athleteId);
+      if (context !== this.currentContext()) return;
+      this.mergeAlerts(context, alerts);
+      this.alertError.set(false);
+    } catch (error) {
+      if (context !== this.currentContext()) return;
+      if ([401, 403, 404].includes(httpStatus(error) ?? 0)) {
+        this.history.set([]);
+        this.liveAlert.set(null);
+      }
+      this.alertError.set(true);
+    }
   }
 
   private merge(context: TrainingContext, incoming: Measurement[]): void {
@@ -253,6 +309,7 @@ export class TrainingSessionStore {
       } else if (session || !latest) {
         this.accept(context, session, true);
       }
+      void this.refreshAlerts();
       this.initialized.set(true);
       return true;
     } catch (error) {

@@ -40,6 +40,7 @@ class WebSocketIntegrationTests {
     @Container @ServiceConnection
     static final PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:17.9");
     static final String key = UUID.randomUUID().toString();
+    static final String ALERTS = "/topic/athletes/2/alerts";
     static final String STATE = "/topic/athletes/2/sessions";
     static final String DATA = "/topic/sessions/1/measurements";
     static final String COMMAND = "/training-sessions/1/";
@@ -193,6 +194,32 @@ class WebSocketIntegrationTests {
         assertThat(a.received).isEmpty();
     }
 
+    @Test void deliversOneCommittedAlertToBothSubscribers() throws Exception {
+        var c = new Subscriber(coach);
+        var a = new Subscriber(athlete);
+        c.subscribe(ALERTS);
+        a.subscribe(ALERTS);
+        subscribed(ALERTS, 2);
+        call("/athletes/2/sessions", coach, RUNNING, 201);
+        String sample = """
+                {"sampleId":"%s","sessionId":1,"recordedAt":"%s","heartRateBpm":175,"speedMps":2,"distanceM":1}
+                """.formatted(UUID.randomUUID(), Instant.now());
+        call("/simulator/measurements", key, sample, 201);
+        var alert = both(c, a, "HEART_RATE_ALERT").path("alert");
+        assertThat(alert.path("heartRateBpm").asInt()).isEqualTo(175);
+        assertThat(alert.path("thresholdBpm").asInt()).isEqualTo(170);
+        assertThat(alert.path("alertId").asLong()).isEqualTo(db.queryForObject("select id from heart_rate_alert", Long.class));
+        call("/simulator/measurements", key, sample, 200);
+        tx.executeWithoutResult(status -> {
+            var rolledBack = new com.smartathlete.backend.alerts.AlertResponse(
+                    99, 2, 1, 99, 180, (short) 170, Instant.now(), Instant.now());
+            events.publishEvent(new AlertEvent(EventType.HEART_RATE_ALERT, rolledBack));
+            status.setRollbackOnly();
+        });
+        assertThat(c.received.poll(300, TimeUnit.MILLISECONDS)).isNull();
+        assertThat(a.received).isEmpty();
+    }
+
     @Test void rejectsMissingInvalidAndSimulatorCredentials() {
         for (String token : new String[]{null, "invalid", key}) {
             assertThatThrownBy(() -> new Subscriber(token)).isInstanceOf(ExecutionException.class);
@@ -203,7 +230,7 @@ class WebSocketIntegrationTests {
         call("/athletes/2/sessions", coach, RUNNING, 201);
         String loginB = login("b");
         for (String token : List.of(loginB, login("other"))) {
-            for (String destination : List.of(STATE, DATA)) {
+            for (String destination : List.of(STATE, DATA, ALERTS)) {
                 var denied = new Subscriber(token);
                 denied.subscribe(destination);
                 assertThat(denied.error.get(5, TimeUnit.SECONDS)).isNotBlank().doesNotContain(token);
