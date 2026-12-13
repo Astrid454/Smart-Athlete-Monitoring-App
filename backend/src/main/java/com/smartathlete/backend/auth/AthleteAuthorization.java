@@ -20,6 +20,10 @@ public class AthleteAuthorization {
 
     private void check(long athleteId) {
         AccountPrincipal caller = (AccountPrincipal) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+        requireAccess(caller, athleteId);
+    }
+
+    public void requireAccess(AccountPrincipal caller, long athleteId) {
         AppUser athlete = users.findById(athleteId).filter(user -> user.getRole() == Role.ATHLETE)
                 .orElseThrow(this::notFound);
         boolean allowed = caller.role() == Role.COACH ? caller.id().equals(athlete.getCoachId()) : caller.id().equals(athlete.getId());

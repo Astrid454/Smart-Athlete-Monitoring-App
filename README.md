@@ -10,3 +10,5 @@ Coach-managed Athlete accounts and self-profile access: [Athlete management](doc
 Training lifecycle, intensity, duration and commands: [Training session core](docs/training-session-core.md).
 
 Simulator API key, two-athlete demo and end-to-end verification: [Sensor ingestion](docs/sensor-ingestion.md).
+
+JWT, STOMP destinations and the two-client demo: [Live training events](docs/websocket.md).

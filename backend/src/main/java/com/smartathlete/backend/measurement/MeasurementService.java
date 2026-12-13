@@ -1,6 +1,8 @@
 package com.smartathlete.backend.measurement;
 
 import com.smartathlete.backend.training.*;
+import com.smartathlete.backend.websocket.WebSocketEvents.*;
+import org.springframework.context.ApplicationEventPublisher;
 import java.math.*;
 import java.time.*;
 import java.time.temporal.ChronoUnit;
@@ -19,8 +21,11 @@ class MeasurementService {
     private final TrainingSessionRepository sessions;
     private final MeasurementRepository measurements;
     private final Clock clock;
+    private final ApplicationEventPublisher events;
 
-    MeasurementService(TrainingSessionRepository sessions, MeasurementRepository measurements, Clock clock) {
+    MeasurementService(TrainingSessionRepository sessions, MeasurementRepository measurements, Clock clock,
+                       ApplicationEventPublisher events) {
+        this.events = events;
         this.sessions = sessions;
         this.measurements = measurements;
         this.clock = clock;
@@ -57,6 +62,9 @@ class MeasurementService {
         var inserted = measurements.insert(r, received);
         // Another session may have claimed this globally unique UUID concurrently.
         if (inserted.isEmpty()) return replay(measurements.bySample(r.sampleId()).orElseThrow(), r);
+        events.publishEvent(new MeasurementEvent(EventType.MEASUREMENT_RECORDED,
+                inserted.get().measurementId(), r.sampleId(), r.sessionId(), session.getAthleteId(),
+                r.recordedAt(), received, r.heartRateBpm(), r.speedMps(), r.distanceM()));
         log.info("Accepted sample {} for session {}", r.sampleId(), r.sessionId());
         return new Result(inserted.get(), true);
     }
