@@ -287,6 +287,46 @@ class TrainingSessionIntegrationTests {
         }
     }
 
+    @Test void simultaneousCoachAndAthleteRestStartsCreateOneSession() throws Exception {
+        String path = "/api/athletes/3/sessions";
+        var gate = new CyclicBarrier(2);
+        try (var pool = Executors.newFixedThreadPool(2)) {
+            var results = new ArrayList<Future<Integer>>();
+            for (String token : List.of(coachToken, athleteToken)) {
+                results.add(pool.submit(() -> {
+                    gate.await(10, TimeUnit.SECONDS);
+                    return mvc.perform(post(path).header("Authorization", bearer(token))
+                                    .contentType(MediaType.APPLICATION_JSON).content("{\"intensity\":\"RUNNING\"}"))
+                            .andReturn().getResponse().getStatus();
+                }));
+            }
+            assertThat(List.of(results.getFirst().get(20, TimeUnit.SECONDS), results.getLast().get(20, TimeUnit.SECONDS)))
+                    .containsExactlyInAnyOrder(201, 409);
+        }
+        // queryForObject also fails if more than one row survived.
+        Long id = jdbc.queryForObject("select id from training_session where athlete_id=3 and state <> 'COMPLETED'", Long.class);
+        for (String token : List.of(coachToken, athleteToken)) {
+            mvc.perform(get(path + "/current").header("Authorization", bearer(token)))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.id").value(id.intValue()))
+                    .andExpect(jsonPath("$.state").value("ACTIVE"));
+        }
+    }
+
+    @Test void zeroDurationWithMeasurementHasNoAverageSpeed() throws Exception {
+        as(1, () -> sessions.start(3, intensity()));
+        jdbc.update("""
+                insert into measurement (sample_id, session_id, recorded_at, received_at, heart_rate_bpm, speed_mps, distance_m)
+                select gen_random_uuid(), id, started_at, started_at, 85, 0, 0 from training_session where id=1
+                """);
+        as(1, () -> sessions.complete(1));
+        mvc.perform(get("/api/athletes/3/sessions/history/1").header("Authorization", bearer(athleteToken)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.session.activeDurationMs").value(0))
+                .andExpect(jsonPath("$.distanceM").value(0)).andExpect(jsonPath("$.averageHr").value(85.0))
+                .andExpect(jsonPath("$.points.length()").value(1))
+                .andExpect(jsonPath("$.averageSpeedMps").hasJsonPath())
+                .andExpect(jsonPath("$.averageSpeedMps").value(org.hamcrest.Matchers.nullValue()));
+    }
+
     @Test void concurrentStartsAndCommandsPreserveUniquenessAndDuration() throws Exception {
         List<Integer> starts = race(() -> { sessions.start(3, intensity()); return 200; }, () -> { sessions.start(3, intensity()); return 200; });
         assertThat(starts).containsExactlyInAnyOrder(200, 409);

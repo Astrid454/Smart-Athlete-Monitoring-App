@@ -7,6 +7,8 @@ import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.*;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import static org.junit.jupiter.api.Assertions.*;
 
 class SimulatorHttpClientTests {
@@ -93,6 +95,112 @@ class SimulatorHttpClientTests {
         assertEquals(1, new HashSet<>(bodies).size());
         assertTrue(bodies.getFirst().contains(sample.sampleId().toString()));
         assertTrue(headers.stream().allMatch(header -> header.equals("Bearer " + key)));
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {408, 429, 503})
+    void temporaryHttpFailureRetriesUntilSuccess(int status) {
+        verifyRecovery(status);
+    }
+
+    @Test void disconnectedPostRetriesTheSameReading() {
+        verifyRecovery(0);
+    }
+
+    private void verifyRecovery(int firstStatus) {
+        var bodies = new CopyOnWriteArrayList<String>();
+        server.createContext("/api/simulator/measurements", exchange -> {
+            try (exchange) {
+                bodies.add(new String(exchange.getRequestBody().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
+                // Close without sending headers to simulate a lost response after receiving the body.
+                if (bodies.size() == 1 && firstStatus == 0) return;
+                exchange.sendResponseHeaders(bodies.size() == 1 ? firstStatus : 201, -1);
+            }
+        });
+        server.start();
+        var sample = new SensorReading(UUID.randomUUID(), 1, Instant.now(), 155, 3, 10);
+        client.transmit(sample);
+        assertEquals(2, bodies.size());
+        assertTrue(bodies.getFirst().contains(sample.sampleId().toString()));
+        assertEquals(bodies.getFirst(), bodies.getLast());
+
+        var next = new SensorReading(UUID.randomUUID(), 1, sample.recordedAt().plusSeconds(2), 156, 3, 16);
+        client.transmit(next);
+        assertEquals(3, bodies.size());
+        assertTrue(bodies.getLast().contains(next.sampleId().toString()));
+    }
+
+    @Test void reconnectAppliesPauseResumeAndCompletionAfterFailedPolls() throws Exception {
+        var responses = new ArrayDeque<>(List.of(
+                snapshot(0, "ACTIVE", 0),
+                snapshot(2, "ACTIVE", 2000).replace("00:00:06Z", "00:00:00Z"),
+                "offline", snapshot(4, "PAUSED", 3000).replace("RUNNING", "RESTING"),
+                "offline", snapshot(8, "ACTIVE", 5000), "offline",
+                "{\"asOf\":\"2026-01-01T00:00:12Z\",\"sessions\":[]}"));
+        server.createContext("/api/simulator/sessions", exchange -> {
+            try (exchange) {
+                String response = responses.removeFirst();
+                byte[] body = response.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                exchange.sendResponseHeaders(response.equals("offline") ? 503 : 200, body.length);
+                exchange.getResponseBody().write(body);
+            }
+        });
+        server.start();
+
+        var sent = new LinkedBlockingQueue<SensorReading>();
+        var failedPoll = new Semaphore(0);
+        var stillSending = new LinkedBlockingQueue<SensorReading>();
+        var cancelled = new LinkedBlockingQueue<SensorReading>();
+        var release = new CountDownLatch(1);
+        try (var sync = new SessionSynchronizer(new SimulationConfig(new Properties()), reading -> {
+            sent.add(reading);
+            try {
+                failedPoll.acquire();
+                stillSending.add(reading);
+                release.await();
+            } catch (InterruptedException e) {
+                cancelled.add(reading);
+                Thread.currentThread().interrupt();
+            }
+        })) {
+            sync.poll(client); // Initial state
+            sync.poll(client); // Start a real send before losing connectivity
+            var active = sent.poll(5, TimeUnit.SECONDS);
+            assertNotNull(active);
+            assertEquals(Instant.parse("2026-01-01T00:00:02Z"), active.recordedAt());
+
+            sync.poll(client); // Offline
+            failedPoll.release();
+            assertSame(active, stillSending.poll(5, TimeUnit.SECONDS));
+            sync.poll(client); // PAUSED must interrupt this send before Resume
+            assertSame(active, cancelled.poll(5, TimeUnit.SECONDS));
+
+            sync.poll(client); // Offline while paused
+            sync.poll(client); // Resumed
+            var resumed = sent.poll(5, TimeUnit.SECONDS);
+            assertNotNull(resumed);
+            assertEquals(Instant.parse("2026-01-01T00:00:08Z"), resumed.recordedAt());
+            // Generating a RESTING sample while paused would change the speed used after Resume.
+            assertEquals(active.distanceM() + active.speedMps() * 3, resumed.distanceM(), 1e-8);
+
+            sync.poll(client); // Offline
+            failedPoll.release();
+            assertSame(resumed, stillSending.poll(5, TimeUnit.SECONDS));
+            sync.poll(client); // Completed session is absent from the valid snapshot
+            assertSame(resumed, cancelled.poll(5, TimeUnit.SECONDS));
+        } finally {
+            release.countDown();
+        }
+    }
+
+    private String snapshot(int second, String state, int durationMs) {
+        String since = state.equals("PAUSED") ? "null" : second == 0
+                ? "\"2026-01-01T00:00:00Z\"" : "\"2026-01-01T00:00:06Z\"";
+        return """
+                {"asOf":"2026-01-01T00:00:0%dZ","sessions":[{"sessionId":1,"athleteId":2,
+                "state":"%s","intensity":"RUNNING","activeDurationMs":%d,
+                "lastActiveStartedAt":%s,"lastDistanceM":50}]}
+                """.formatted(second, state, durationMs, since);
     }
 
     @Test void reconnectPreservesLocalStateAndUsesOnlyBackendDurationDelta() throws Exception {
