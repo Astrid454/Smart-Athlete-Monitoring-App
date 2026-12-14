@@ -7,6 +7,16 @@ export const athleteRoutes: Routes = [
     providers: [TrainingSessionStore],
     children: [
       {
+        path: 'history',
+        title: 'Training History | SAM',
+        loadComponent: () => import('../history/training-history').then((m) => m.TrainingHistory),
+      },
+      {
+        path: 'history/:sessionId',
+        title: 'Session Details | SAM',
+        loadComponent: () => import('../history/session-details').then((m) => m.SessionDetails),
+      },
+      {
         path: '',
         pathMatch: 'full',
         title: 'Athlete dashboard | SAM',

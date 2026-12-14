@@ -5,6 +5,16 @@ export const coachRoutes: Routes = [
     path: '',
     children: [
       {
+        path: 'athletes/:id/history',
+        title: 'Training History | SAM',
+        loadComponent: () => import('../history/training-history').then((m) => m.TrainingHistory),
+      },
+      {
+        path: 'athletes/:id/history/:sessionId',
+        title: 'Session Details | SAM',
+        loadComponent: () => import('../history/session-details').then((m) => m.SessionDetails),
+      },
+      {
         path: '',
         pathMatch: 'full',
         title: 'Coach dashboard | SAM',

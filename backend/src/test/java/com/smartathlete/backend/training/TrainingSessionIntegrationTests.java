@@ -77,6 +77,63 @@ class TrainingSessionIntegrationTests {
         finally { SecurityContextHolder.getContext().setAuthentication(previous); }
     }
 
+    @Test void completedHistoryAccessAndPaging() throws Exception {
+        String path = "/api/athletes/3/sessions/history";
+        for (int i = 1; i <= 11; i++) {
+            var started = as(1, () -> sessions.start(3, intensity()));
+            as(1, () -> sessions.complete(started.id()));
+        }
+        as(1, () -> sessions.start(3, intensity()));
+        var athlete = bearer(athleteToken);
+        mvc.perform(get(path + "/12").header("Authorization", athlete)).andExpect(status().isNotFound());
+        mvc.perform(get(path + "?from=2026-01-01&to=2026-01-01").header("Authorization", athlete))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.sessions.length()").value(10))
+                .andExpect(jsonPath("$.sessions[0].id").value(11)).andExpect(jsonPath("$.hasNext").value(true));
+        mvc.perform(get(path + "?page=1").header("Authorization", athlete))
+                .andExpect(jsonPath("$.sessions.length()").value(1)).andExpect(jsonPath("$.hasNext").value(false));
+        mvc.perform(get(path + "?from=2026-01-02").header("Authorization", athlete))
+                .andExpect(jsonPath("$.sessions.length()").value(0));
+        for (String query : List.of("?page=-1", "?from=2026-01-02&to=2026-01-01")) {
+            mvc.perform(get(path + query).header("Authorization", athlete)).andExpect(status().isBadRequest());
+        }
+        for (String email : List.of("other@example.test", "other-athlete@example.test")) {
+            String token = bearer(auth.login(email, "fixture-password").accessToken());
+            for (String suffix : List.of("", "/1")) {
+                mvc.perform(get(path + suffix).header("Authorization", token)).andExpect(status().isNotFound());
+            }
+        }
+        jdbc.update("update app_user set enabled=false where id=3");
+        mvc.perform(get(path).header("Authorization", bearer(coachToken))).andExpect(status().isOk());
+        mvc.perform(get(path + "/1").header("Authorization", bearer(coachToken))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.distanceM").isEmpty()).andExpect(jsonPath("$.averageHr").isEmpty())
+                .andExpect(jsonPath("$.maximumHr").isEmpty()).andExpect(jsonPath("$.averageSpeedMps").isEmpty())
+                .andExpect(jsonPath("$.points").isEmpty()).andExpect(jsonPath("$.alerts").isEmpty());
+    }
+
+    @Test void statisticsIncludeSamplesOmittedFromChart() throws Exception {
+        as(1, () -> sessions.start(3, intensity()));
+        when(clock.instant()).thenReturn(t.plusSeconds(500));
+        as(1, () -> sessions.pause(1));
+        when(clock.instant()).thenReturn(t.plusSeconds(600));
+        as(1, () -> sessions.complete(1));
+        jdbc.update("""
+                insert into measurement (sample_id, session_id, recorded_at, received_at, heart_rate_bpm, speed_mps, distance_m)
+                select gen_random_uuid(), 1, started_at + i * interval '1 second', completed_at,
+                       case when i = 499 then 200 else 100 end, 3, i * 2
+                from training_session cross join generate_series(0,500) i
+                """);
+        jdbc.update("""
+                insert into heart_rate_alert (measurement_id, threshold_bpm, created_at)
+                select id, 170, received_at from measurement where heart_rate_bpm = 200
+                """);
+        mvc.perform(get("/api/athletes/3/sessions/history/1").header("Authorization", bearer(athleteToken)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.session.activeDurationMs").value(500000))
+                .andExpect(jsonPath("$.points.length()").value(500)).andExpect(jsonPath("$.points[0].distanceM").value(0))
+                .andExpect(jsonPath("$.points[499].distanceM").value(1000)).andExpect(jsonPath("$.distanceM").value(1000))
+                .andExpect(jsonPath("$.averageSpeedMps").value(2.0)).andExpect(jsonPath("$.maximumHr").value(200))
+                .andExpect(jsonPath("$.averageHr").value(50200.0 / 501)).andExpect(jsonPath("$.alerts.length()").value(1));
+    }
+
     @Test void unrelatedCoachCannotReadAlertHistory() throws Exception {
         String token = auth.login("other@example.test", "fixture-password").accessToken();
         mvc.perform(get("/api/athletes/3/alerts").header("Authorization", bearer(token)))

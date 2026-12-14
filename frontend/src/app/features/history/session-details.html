@@ -1,0 +1,49 @@
+<a routerLink=".." queryParamsHandling="preserve">Back to Training History</a>
+<h1 appRouteFocus>Session Details</h1>
+<app-load-state
+  subject="session details"
+  [loading]="details.isLoading()"
+  [failed]="!!details.error()"
+  (retry)="details.reload()"
+/>
+@if (details.hasValue()) {
+  @let data = details.value();
+  <h2>
+    Session #{{ data.session.id }} &middot;
+    {{ data.session.startedAt | date: 'MMM d, y HH:mm:ss' : 'UTC' }} UTC
+  </h2>
+  <dl>
+    <app-metric-card
+      label="Active Duration"
+      [value]="formatDuration(data.session.activeDurationMs)"
+    />
+    <app-metric-card
+      label="Total Distance"
+      unit="km"
+      [value]="(data.distanceM == null ? null : data.distanceM / 1000) | number: '1.2-3'"
+    />
+    <app-metric-card label="Average HR" unit="BPM" [value]="data.averageHr | number: '1.0-1'" />
+    <app-metric-card label="Maximum HR" unit="BPM" [value]="data.maximumHr ?? null" />
+    <app-metric-card
+      label="Average Speed"
+      unit="km/h"
+      [value]="(data.averageSpeedMps == null ? null : data.averageSpeedMps * 3.6) | number: '1.1-2'"
+    />
+  </dl>
+  @if (data.points.length) {
+    <div class="charts">
+      <app-training-chart label="Heart rate" unit="BPM" [points]="data.heart" />
+      <app-training-chart label="Speed" unit="km/h" [points]="data.speed" />
+    </div>
+  } @else {
+    <p class="card">No data for heart rate or speed charts.</p>
+  }
+  <section class="card">
+    <h2>Heart rate alerts ({{ data.alerts.length }})</h2>
+    @if (data.alerts.length) {
+      <app-alert-list [alerts]="data.alerts" />
+    } @else {
+      <p>No heart rate alerts recorded.</p>
+    }
+  </section>
+}

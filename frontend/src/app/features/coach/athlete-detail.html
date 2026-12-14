@@ -33,6 +33,7 @@
       <div class="actions">
         <a class="button primary" routerLink="edit">Edit athlete</a>
         <a class="button" routerLink="monitoring">Monitoring</a>
+        <a class="button" routerLink="history">Training History</a>
         @if (profile.enabled) {
           <button type="button" #deactivateButton (click)="open(confirmation)">
             Deactivate account

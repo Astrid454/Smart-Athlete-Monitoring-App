@@ -33,7 +33,12 @@ describe('Application routing', () => {
       const home = role === 'COACH' ? '/coach' : '/athlete';
       expect(TestBed.inject(Router).url).toBe(home);
       expect(harness.routeNativeElement?.querySelector('nav a')?.getAttribute('href')).toBe(home);
-      expect(harness.routeNativeElement?.querySelectorAll('nav a')).toHaveLength(2);
+      expect(harness.routeNativeElement?.querySelectorAll('nav a')).toHaveLength(
+        role === 'COACH' ? 2 : 3,
+      );
+      expect(!!harness.routeNativeElement?.querySelector('nav a[href="/athlete/history"]')).toBe(
+        role === 'ATHLETE',
+      );
       expect(harness.routeNativeElement?.textContent).toContain(
         role === 'COACH' ? 'Coach dashboard' : 'Athlete dashboard',
       );

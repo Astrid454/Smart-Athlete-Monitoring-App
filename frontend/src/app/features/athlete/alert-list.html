@@ -1,0 +1,12 @@
+<ol aria-label="Heart rate alerts">
+  @for (alert of alerts(); track alert.alertId) {
+    <li>
+      <time [attr.datetime]="alert.recordedAt">{{
+        alert.recordedAt | date: 'MMM d, y HH:mm:ss'
+      }}</time>
+      <span>Session #{{ alert.sessionId }}</span>
+      <strong>{{ alert.heartRateBpm }} BPM</strong>
+      <span>Threshold {{ alert.thresholdBpm }} BPM</span>
+    </li>
+  }
+</ol>
