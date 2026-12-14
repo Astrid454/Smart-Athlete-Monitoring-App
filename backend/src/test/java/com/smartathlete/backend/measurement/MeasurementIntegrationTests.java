@@ -103,6 +103,51 @@ class MeasurementIntegrationTests {
         assertThat(count(1)).isZero();
     }
 
+    @Test void measurementBoundsAreEnforcedBeforePersistence() throws Exception {
+        Instant now = Instant.now();
+        String valid = reading(now);
+        call(POST, key, valid.replace(":185,", ":39,"), 400);
+        call(POST, key, valid.replace("3.88888888888", "8.334"), 400);
+        call(POST, key, valid.replace("12.3456", "1000000000"), 400);
+        call(POST, key, valid.replace("\"sessionId\":1", "\"sessionId\":0"), 400);
+        call(POST, key, reading(Instant.EPOCH), 409);
+        assertThat(count(1)).isZero();
+        assertThat(alerts()).isZero();
+
+        call(POST, key, valid.replace(":185,", ":40,").replace("3.88888888888", "0"), 201);
+        call(POST, key, reading(now.plusMillis(1)).replace(":185,", ":220,")
+                .replace("3.88888888888", "8.333333333333334").replace("12.3456", "999999999.999"), 201);
+        assertThat(count(1)).isEqualTo(2);
+        assertThat(alerts()).isOne();
+    }
+
+    @Test void deactivationPreservesCompletedSessionMeasurementsAndAlerts() throws Exception {
+        String athlete = auth.login("a@example.test", "fixture-password").accessToken();
+        Instant now = Instant.now();
+        call(POST, key, reading(now).replace(":185,", ":145,").replace("12.3456", "5"), 201);
+        call(POST, key, reading(now.plusMillis(1)), 201);
+        call(SESSION + "complete", jwt, "", 200);
+        String history = "/athletes/2/sessions/history";
+        var json = tools.jackson.databind.json.JsonMapper.builder().build();
+        var before = json.readTree(call(history + "/1", athlete, null, 200));
+        assertThat(before.path("points").size()).isEqualTo(2);
+        assertThat(before.path("alerts").size()).isOne();
+        assertThat(before.path("averageHr").asDouble()).isEqualTo(165);
+        assertThat(before.path("maximumHr").asInt()).isEqualTo(185);
+        assertThat(before.path("distanceM").asDouble()).isEqualTo(12.346);
+
+        var deactivate = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/athletes/2"))
+                .timeout(Duration.ofSeconds(10)).header("Authorization", "Bearer " + jwt).DELETE().build();
+        assertThat(http.send(deactivate, HttpResponse.BodyHandlers.discarding()).statusCode()).isEqualTo(204);
+        call(history + "/1", athlete, null, 401);
+        assertThat(json.readTree(call(history, jwt, null, 200)).at("/sessions/0/id").asInt()).isOne();
+        var after = json.readTree(call(history + "/1", jwt, null, 200));
+        for (String field : new String[]{"points", "alerts", "averageHr", "maximumHr", "distanceM", "averageSpeedMps"}) {
+            assertThat(after.path(field)).as(field).isEqualTo(before.path(field));
+        }
+        assertThat(after.at("/session/activeDurationMs")).isEqualTo(before.at("/session/activeDurationMs"));
+    }
+
     @Test void rejectsFractionalSessionIdAndBpmBeforePersistence() throws Exception {
         String valid = reading(Instant.now());
         call(POST, key, valid.replace("\"sessionId\":1", "\"sessionId\":1.5"), 400);
