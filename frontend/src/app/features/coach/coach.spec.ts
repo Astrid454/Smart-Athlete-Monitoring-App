@@ -1,4 +1,4 @@
-﻿import { TestBed } from '@angular/core/testing';
+import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -81,10 +81,25 @@ describe('Coach workspace', () => {
     )!;
   }
 
-  it('counts only assigned athletes and active sessions without demo alerts', async () => {
+  it('links dashboard quick actions to the athlete list and creation form', async () => {
+    const harness = await open('/coach');
+    const card = page(harness).querySelector('section[aria-labelledby="quick-actions"]')!;
+    expect(card.querySelector('h2')?.textContent).toBe('Quick Actions');
+    const links = Array.from(card.querySelectorAll('a'), (link) => [
+      link.textContent?.trim(),
+      link.getAttribute('href'),
+    ]);
+    expect(links).toEqual([
+      ['View athletes', '/coach/athletes'],
+      ['Add athlete', '/coach/athletes/new'],
+    ]);
+  });
+
+  it('shows the assigned athlete count without demo content', async () => {
     const harness = await open('/coach');
     const cards = page(harness).querySelectorAll('app-summary-card .value');
-    expect(Array.from(cards, (card) => card.textContent?.trim())).toEqual(['3', '1']);
+    expect(Array.from(cards, (card) => card.textContent?.trim())).toEqual(['3']);
+    expect(page(harness).textContent).not.toMatch(/Demo data|Monitoring example|Sample athlete/i);
     expect(page(harness).textContent).toContain('2 active · 1 deactivated');
     expect(page(harness).textContent).not.toContain('179 bpm');
     expect(page(harness).textContent).not.toContain('Sam Patel');
@@ -123,6 +138,7 @@ describe('Coach workspace', () => {
       .spyOn(TestBed.inject(AthleteApi), 'list')
       .mockResolvedValueOnce({
         content: [athleteProfile],
+        ongoingAthleteIds: [athleteProfile.id],
         page: 0,
         size: 20,
         totalElements: 21,
@@ -130,6 +146,7 @@ describe('Coach workspace', () => {
       })
       .mockReturnValueOnce(pendingPage);
     const harness = await open('/coach/athletes');
+    expect(page(harness).textContent).toContain('Training ongoing');
     field(harness, 'athlete-search', 'unmatched');
     const next = button(harness, 'Next');
     next.focus();
@@ -143,6 +160,7 @@ describe('Coach workspace', () => {
     next.click();
     expect(list).toHaveBeenCalledTimes(2);
     finishPage({
+      ongoingAthleteIds: [],
       content: [{ ...athleteProfile, id: 21, fullName: 'Second page athlete' }],
       page: 1,
       size: 20,
@@ -151,6 +169,7 @@ describe('Coach workspace', () => {
     });
     await refresh(harness);
     expect(list).toHaveBeenLastCalledWith(1);
+    expect(page(harness).textContent).not.toContain('Training ongoing');
     expect(page(harness).textContent).toContain('Page 2 of 2');
     expect(page(harness).textContent).toContain('Second page athlete');
     expect(button(harness, 'Next')).toBe(next);
@@ -211,7 +230,9 @@ describe('Coach workspace', () => {
     field(harness, 'heartRateThresholdBpm', '170.5');
     button(harness, 'Save athlete').click();
     harness.detectChanges();
-    expect(page(harness).textContent).toContain('Enter a positive whole number up to 32767.');
+    expect(page(harness).textContent).toContain(
+      'Enter a positive whole number in BPM within the configured threshold range.',
+    );
     expect(page(harness).textContent).toContain('Use at least 12 characters');
     field(harness, 'fullName', ' Test Athlete ');
     field(harness, 'email', ' ATHLETE@example.test ');
@@ -251,7 +272,14 @@ describe('Coach workspace', () => {
     });
     vi.spyOn(TestBed.inject(AthleteApi), 'list')
       .mockReturnValueOnce(pending)
-      .mockResolvedValueOnce({ content: [], page: 0, size: 20, totalElements: 0, totalPages: 0 });
+      .mockResolvedValueOnce({
+        content: [],
+        ongoingAthleteIds: [],
+        page: 0,
+        size: 20,
+        totalElements: 0,
+        totalPages: 0,
+      });
     await TestBed.inject(AuthService).login('coach@example.test', testPassword);
     const harness = await RouterTestingHarness.create('/coach/athletes');
     expect(page(harness).textContent).toContain('Loading athletes');
@@ -298,9 +326,7 @@ describe('Coach workspace', () => {
     await harness.navigateByUrl('/coach');
     await refresh(harness);
     expect(page(harness).textContent).toContain('1 active · 2 deactivated');
-    expect(
-      page(harness).querySelector('app-summary-card:nth-child(2) .value')?.textContent?.trim(),
-    ).toBe('1');
+    expect(page(harness).querySelector('app-summary-card .value')?.textContent?.trim()).toBe('3');
     expect(page(harness).textContent).not.toContain('179 bpm');
   });
 });

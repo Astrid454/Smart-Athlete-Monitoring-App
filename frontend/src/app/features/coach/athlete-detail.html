@@ -43,7 +43,7 @@
             #confirmation
             aria-labelledby="confirm-title"
             aria-describedby="confirm-description"
-            (cancel)="pending() && $event.preventDefault()"
+            (cancel)="!pending()"
             (close)="deactivated() !== profile.id && deactivateButton.focus()"
           >
             <h2 id="confirm-title">Deactivate {{ profile.fullName }}?</h2>

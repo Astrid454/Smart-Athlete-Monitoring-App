@@ -50,6 +50,7 @@ export function provideTestAthletes(): Provider {
           page,
           size,
           totalElements: results.length,
+          ongoingAthleteIds: [],
           totalPages: Math.ceil(results.length / size),
         };
       },

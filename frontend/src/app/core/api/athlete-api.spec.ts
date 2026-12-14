@@ -31,6 +31,7 @@ describe('Athlete REST contract', () => {
       size: 20,
       totalElements: 21,
       totalPages: 2,
+      ongoingAthleteIds: [athleteProfile.id],
     };
     http
       .expectOne({ method: 'GET', url: '/api/athletes?page=1&size=20&enabled=false' })

@@ -22,6 +22,12 @@ import { AthleteProfile } from '../../core/api/athlete-api';
                 }}</span>
               </dd>
             </div>
+            @if (ongoingAthleteIds().includes(athlete.id)) {
+              <div>
+                <dt>Session</dt>
+                <dd><span class="status ongoing">Training ongoing</span></dd>
+              </div>
+            }
           </dl>
           <a
             [routerLink]="['/coach/athletes', athlete.id, 'monitoring']"
@@ -34,5 +40,6 @@ import { AthleteProfile } from '../../core/api/athlete-api';
   `,
 })
 export class AthleteList {
+  readonly ongoingAthleteIds = input.required<readonly number[]>();
   readonly rows = input.required<readonly AthleteProfile[]>();
 }

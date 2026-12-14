@@ -1,4 +1,4 @@
-﻿<header class="page-header">
+<header class="page-header">
   <h1 appRouteFocus>Coach dashboard</h1>
   <a class="button primary" routerLink="/coach/athletes">Manage athletes</a>
 </header>
@@ -17,16 +17,12 @@
       [count]="data.enabled + data.disabled"
       [detail]="data.enabled + ' active · ' + data.disabled + ' deactivated'"
     />
-    <app-summary-card
-      label="Active sessions"
-      [count]="preview.activeSessions"
-      detail="Demo preview"
-    />
   </section>
-  <div class="dashboard-sections">
-    <section class="card">
-      <h2>Training now</h2>
-      <p class="muted">Demo preview · {{ preview.label }} · {{ preview.status }}</p>
-    </section>
-  </div>
 }
+<section class="card" aria-labelledby="quick-actions">
+  <h2 id="quick-actions">Quick Actions</h2>
+  <div class="actions">
+    <a class="button" routerLink="/coach/athletes">View athletes</a>
+    <a class="button primary" routerLink="/coach/athletes/new">Add athlete</a>
+  </div>
+</section>

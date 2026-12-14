@@ -59,5 +59,6 @@ public final class AthleteDtos {
         }
     }
 
-    public record AthletePage(List<Profile> content, int page, int size, long totalElements, int totalPages) {}
+    public record AthletePage(List<Profile> content, int page, int size, long totalElements, int totalPages,
+                              List<Long> ongoingAthleteIds) {}
 }

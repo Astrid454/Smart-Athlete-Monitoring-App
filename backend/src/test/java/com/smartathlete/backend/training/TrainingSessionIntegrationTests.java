@@ -77,6 +77,17 @@ class TrainingSessionIntegrationTests {
         finally { SecurityContextHolder.getContext().setAuthentication(previous); }
     }
 
+    @Test void athleteListIncludesOnlyAssignedOngoingSessions() {
+        as(2, () -> sessions.start(4, intensity()));
+        var started = as(1, () -> sessions.start(3, intensity()));
+        Supplier<List<Long>> ongoing = () -> as(1, () -> athletes.list(0, 20, null).ongoingAthleteIds());
+        assertThat(ongoing.get()).containsExactly(3L);
+        as(1, () -> sessions.pause(started.id()));
+        assertThat(ongoing.get()).containsExactly(3L);
+        as(1, () -> sessions.complete(started.id()));
+        assertThat(ongoing.get()).isEmpty();
+    }
+
     @Test void completedHistoryAccessAndPaging() throws Exception {
         String path = "/api/athletes/3/sessions/history";
         for (int i = 1; i <= 11; i++) {

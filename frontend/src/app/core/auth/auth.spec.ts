@@ -1,4 +1,4 @@
-﻿import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
@@ -174,6 +174,24 @@ describe('Safe post-login navigation', () => {
     'rejects unsafe or unauthorized return URL %s',
     (url) => expect(safeReturnUrl(url, 'COACH')).toBe('/coach'),
   );
+
+  it('restores only role-specific history links with valid date filters', () => {
+    const details = '/coach/athletes/4/history/21?from=2026-01-01&to=2026-02-01';
+    expect(safeReturnUrl(details, 'COACH')).toBe(details);
+    expect(safeReturnUrl(details, 'ATHLETE')).toBe('/athlete');
+    expect(safeReturnUrl('/athlete/history', 'COACH')).toBe('/coach');
+    expect(safeReturnUrl('/athlete/history/5', 'ATHLETE')).toBe('/athlete/history/5');
+    for (const suffix of [
+      '/../coach',
+      '?to=2026-02-30',
+      '?next=//external',
+      '?to=2026-01-01&to=2026-01-02',
+      '#fragment',
+      '/0',
+    ]) {
+      expect(safeReturnUrl('/athlete/history' + suffix, 'ATHLETE')).toBe('/athlete');
+    }
+  });
 
   it('allows supported links within each role', () => {
     expect(safeReturnUrl('/coach/athletes/4/edit', 'COACH')).toBe('/coach/athletes/4/edit');

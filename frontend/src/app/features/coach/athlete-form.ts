@@ -64,7 +64,7 @@ export class AthleteForm implements OnChanges {
       label: 'Heart-rate threshold (bpm)',
       type: 'number',
       autocomplete: 'off',
-      error: 'Enter a positive whole number up to 32767.',
+      error: 'Enter a positive whole number in BPM within the configured threshold range.',
     },
     {
       key: 'password',
@@ -134,6 +134,10 @@ export class AthleteForm implements OnChanges {
     const fields = editing
       ? 'the name, email and configured heart-rate threshold range'
       : 'the name, email, initial password and configured heart-rate threshold range';
-    return 'The server rejected these values. Check ' + fields + '.';
+    return (
+      'The server rejected these values. Check ' +
+      fields +
+      '. Ask your administrator for the allowed BPM limits.'
+    );
   }
 }
