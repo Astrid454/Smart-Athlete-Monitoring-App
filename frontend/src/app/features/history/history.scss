@@ -1,0 +1,43 @@
+:host {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+form.row {
+  align-items: end;
+}
+label {
+  display: grid;
+  gap: 0.45rem;
+}
+input {
+  color-scheme: dark;
+}
+.session {
+  justify-content: space-between;
+  color: inherit;
+  text-decoration: none;
+}
+.session:hover,
+.session:focus-visible {
+  border-color: var(--primary);
+}
+.session span:last-child {
+  color: var(--primary);
+}
+dl,
+.charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: 1rem;
+  margin: 0;
+}
+.charts {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+}

@@ -1,0 +1,47 @@
+<a routerLink="..">Back to profile</a>
+<h1 appRouteFocus>Training History</h1>
+<form class="card row" (submit)="$event.preventDefault(); filter(from.value, to.value)">
+  <label
+    >From (UTC)<input
+      type="date"
+      #from
+      [value]="query().get('from') || ''"
+      max="9999-12-31"
+      (input)="to.min = from.value"
+  /></label>
+  <label
+    >To (UTC)<input
+      type="date"
+      #to
+      [value]="query().get('to') || ''"
+      [min]="query().get('from') || ''"
+      max="9999-12-31"
+  /></label>
+  <button class="primary">Apply filters</button>
+  <button type="button" (click)="from.value = ''; to.value = ''; to.min = ''; filter('', '')">
+    Clear
+  </button>
+</form>
+@if (history.hasValue() || sessions().length) {
+  @for (session of sessions(); track session.id) {
+    <a class="card row session" [routerLink]="[session.id]" queryParamsHandling="preserve">
+      <strong>Session #{{ session.id }}</strong>
+      <time [attr.datetime]="session.startedAt"
+        >{{ session.startedAt | date: 'MMM d, y HH:mm:ss' : 'UTC' }} UTC</time
+      >
+      <span>Active {{ formatDuration(session.activeDurationMs) }}</span>
+      <span>View details &rarr;</span>
+    </a>
+  } @empty {
+    <p class="card" role="status">No completed sessions found.</p>
+  }
+  @if (history.hasValue() && history.value().hasNext) {
+    <div><button type="button" class="load-more" (click)="loadMore()">Load more</button></div>
+  }
+}
+<app-load-state
+  subject="training history"
+  [loading]="history.isLoading()"
+  [failed]="!!history.error()"
+  (retry)="history.reload()"
+/>

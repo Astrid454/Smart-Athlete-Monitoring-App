@@ -22,15 +22,23 @@ public class AlertRepository {
     }
 
     List<AlertResponse> recent(long athleteId) {
+        return alerts("s.athlete_id", athleteId, " limit 20");
+    }
+
+    public List<AlertResponse> forSession(long sessionId) {
+        return alerts("m.session_id", sessionId, "");
+    }
+
+    private List<AlertResponse> alerts(String column, long id, String limit) {
         return db.sql("""
                 select a.id, s.athlete_id, m.session_id, a.measurement_id, m.heart_rate_bpm,
                        a.threshold_bpm, m.recorded_at, a.created_at
                 from heart_rate_alert a
                 join measurement m on m.id = a.measurement_id
                 join training_session s on s.id = m.session_id
-                where s.athlete_id = ?
-                order by a.created_at desc, a.id desc limit 20
-                """).param(athleteId).query((rs, row) -> new AlertResponse(
+                where %s = ?
+                order by a.created_at desc, a.id desc%s
+                """.formatted(column, limit)).param(id).query((rs, row) -> new AlertResponse(
                 rs.getLong("id"), rs.getLong("athlete_id"), rs.getLong("session_id"),
                 rs.getLong("measurement_id"), rs.getInt("heart_rate_bpm"), rs.getShort("threshold_bpm"),
                 rs.getTimestamp("recorded_at").toInstant(), rs.getTimestamp("created_at").toInstant())).list();

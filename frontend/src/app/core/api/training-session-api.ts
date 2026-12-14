@@ -44,6 +44,16 @@ export interface Measurement {
   readonly distanceM: number;
 }
 
+export interface SessionDetailsResponse {
+  session: TrainingSession;
+  distanceM: number | null;
+  averageHr: number | null;
+  maximumHr: number | null;
+  averageSpeedMps: number | null;
+  points: Measurement[];
+  alerts: HeartRateAlert[];
+}
+
 @Injectable({ providedIn: 'root' })
 export class TrainingSessionApi {
   private readonly http = inject(HttpClient);
@@ -103,6 +113,25 @@ export class TrainingSessionApi {
       this.http.put<TrainingSession>(
         this.session(sessionId) + '/intensity',
         { intensity },
+        this.options,
+      ),
+    );
+  }
+
+  history(athleteId: number, page: number, from: string, to: string) {
+    const params = { page, ...(from && { from }), ...(to && { to }) };
+    return firstValueFrom(
+      this.http.get<{ sessions: TrainingSession[]; hasNext: boolean }>(
+        this.athleteSessions(athleteId) + '/history',
+        { ...this.options, params },
+      ),
+    );
+  }
+
+  details(athleteId: number, sessionId: number) {
+    return firstValueFrom(
+      this.http.get<SessionDetailsResponse>(
+        this.athleteSessions(athleteId) + '/history/' + sessionId,
         this.options,
       ),
     );

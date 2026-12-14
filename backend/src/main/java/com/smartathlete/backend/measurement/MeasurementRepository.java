@@ -8,7 +8,7 @@ import org.springframework.stereotype.Repository;
 import static com.smartathlete.backend.measurement.MeasurementDtos.*;
 
 @Repository
-class MeasurementRepository {
+public class MeasurementRepository {
     record Stored(Reading reading, Receipt receipt) {}
 
     private final JdbcClient db;
@@ -27,7 +27,7 @@ class MeasurementRepository {
         }).optional();
     }
 
-    List<Sample> recent(long sessionId, long athleteId, int limit) {
+    public List<Sample> recent(long sessionId, long athleteId, int limit) {
         return db.sql("""
                 select * from measurement where session_id = ?
                 order by recorded_at desc, id desc limit ?
