@@ -5,7 +5,6 @@ import { apiErrorMessage } from '../../core/api/api-error';
 import { LoadState } from '../../shared/load-state';
 import { RouteFocus } from '../../shared/route-focus';
 import { SummaryCard } from './summary-card';
-import { monitoringPreview } from './monitoring-preview';
 
 @Component({
   imports: [RouterLink, RouteFocus, LoadState, SummaryCard],
@@ -26,5 +25,4 @@ export class CoachDashboard {
   readonly error = computed(() =>
     apiErrorMessage(this.overview.error(), 'Could not load the dashboard. Please try again.'),
   );
-  readonly preview = monitoringPreview;
 }

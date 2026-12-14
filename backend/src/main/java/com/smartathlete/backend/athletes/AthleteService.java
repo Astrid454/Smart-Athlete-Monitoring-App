@@ -1,6 +1,8 @@
 package com.smartathlete.backend.athletes;
 
 import com.smartathlete.backend.auth.*;
+import com.smartathlete.backend.training.TrainingSessionRepository;
+import java.util.List;
 import jakarta.validation.Valid;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
@@ -21,6 +23,7 @@ import static com.smartathlete.backend.athletes.AthleteDtos.*;
 @Validated
 @EnableConfigurationProperties(ThresholdSettings.class)
 public class AthleteService {
+    private final TrainingSessionRepository sessions;
     private final UserLock userLock;
     private final AppUserRepository users;
     private final AthleteAuthorization authorization;
@@ -28,7 +31,9 @@ public class AthleteService {
     private final ThresholdSettings thresholds;
 
     public AthleteService(AppUserRepository users, AthleteAuthorization authorization,
-                          PasswordEncoder passwords, ThresholdSettings thresholds, UserLock userLock) {
+                          PasswordEncoder passwords, ThresholdSettings thresholds, UserLock userLock,
+                          TrainingSessionRepository sessions) {
+        this.sessions = sessions;
         this.users = users;
         this.authorization = authorization;
         this.passwords = passwords;
@@ -53,7 +58,10 @@ public class AthleteService {
         if (page < 0 || size < 1 || size > 100) throw badRequest();
         Page<AppUser> result = users.findAssignedAthletes(Role.ATHLETE, caller().id(), enabled,
                 PageRequest.of(page, size, Sort.by("id").ascending()));
-        return new AthletePage(result.map(Profile::from).getContent(), page, size, result.getTotalElements(), result.getTotalPages());
+        var profiles = result.map(Profile::from).getContent();
+        List<Long> ongoing = profiles.isEmpty() ? List.of()
+                : sessions.findOngoingAthleteIds(profiles.stream().map(Profile::id).toList());
+        return new AthletePage(profiles, page, size, result.getTotalElements(), result.getTotalPages(), ongoing);
     }
 
     @Transactional(readOnly = true)

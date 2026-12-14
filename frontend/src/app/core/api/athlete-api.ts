@@ -20,6 +20,7 @@ export interface AthletePage {
   readonly size: number;
   readonly totalElements: number;
   readonly totalPages: number;
+  readonly ongoingAthleteIds: readonly number[];
 }
 
 export type AthleteChanges = Pick<AthleteProfile, 'fullName' | 'email' | 'heartRateThresholdBpm'>;

@@ -1,4 +1,4 @@
-﻿import { DOCUMENT, DestroyRef, inject, Injectable, signal } from '@angular/core';
+import { DOCUMENT, DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { httpStatus } from '../api/api-error';
 import { AuthApi } from './auth-api';
@@ -24,6 +24,30 @@ export function homeFor(role: Role): string {
 }
 
 export function safeReturnUrl(value: string | null, role: Role): string {
+  if (value) {
+    const [path, filters, ...extra] = value.split('?');
+    const history =
+      role === 'ATHLETE'
+        ? /^\/athlete\/history(?:\/[1-9]\d*)?$/
+        : /^\/coach\/athletes\/[1-9]\d*\/history(?:\/[1-9]\d*)?$/;
+    if (history.test(path) && !extra.length) {
+      if (filters === undefined) return path;
+      const seen = new Set<string>();
+      for (const pair of filters.split('&')) {
+        const match = /^(from|to)=(\d{4}-\d{2}-\d{2})$/.exec(pair);
+        if (!match || seen.has(match[1])) return homeFor(role);
+        const date = new Date(match[2]);
+        if (
+          !Number.isFinite(date.getTime()) ||
+          date.toISOString().slice(0, 10) !== match[2] ||
+          date.getUTCFullYear() < 1
+        )
+          return homeFor(role);
+        seen.add(match[1]);
+      }
+      return value;
+    }
+  }
   if (value && role === 'ATHLETE' && value === '/athlete/training') return value;
   if (
     value &&

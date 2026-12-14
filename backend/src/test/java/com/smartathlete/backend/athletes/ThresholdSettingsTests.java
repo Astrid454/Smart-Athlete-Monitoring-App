@@ -1,5 +1,7 @@
 package com.smartathlete.backend.athletes;
 
+import com.smartathlete.backend.training.TrainingSessionRepository;
+
 import com.smartathlete.backend.auth.*;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -33,7 +35,8 @@ class ThresholdSettingsTests {
         var users = mock(AppUserRepository.class);
         var passwords = mock(PasswordEncoder.class);
         var authorization = mock(AthleteAuthorization.class);
-        var service = new AthleteService(users, authorization, passwords, new ThresholdSettings(60, 200), mock(UserLock.class));
+        var service = new AthleteService(users, authorization, passwords, new ThresholdSettings(60, 200), mock(UserLock.class),
+                mock(TrainingSessionRepository.class));
         var athlete = AppUser.athlete("athlete@example.test", "hash", "Athlete", 1L, (short) 170);
         when(users.findById(3L)).thenReturn(java.util.Optional.of(athlete));
         when(users.saveAndFlush(any(AppUser.class))).thenAnswer(call -> call.getArgument(0));
@@ -57,7 +60,8 @@ class ThresholdSettingsTests {
     @Test void duplicateEmailConstraintIsTranslatedWhenPrecheckMissesConcurrentInsert() {
         var users = mock(AppUserRepository.class);
         var passwords = mock(PasswordEncoder.class);
-        var service = new AthleteService(users, mock(AthleteAuthorization.class), passwords, new ThresholdSettings(40, 220), mock(UserLock.class));
+        var service = new AthleteService(users, mock(AthleteAuthorization.class), passwords, new ThresholdSettings(40, 220), mock(UserLock.class),
+                mock(TrainingSessionRepository.class));
         var constraint = mock(org.hibernate.exception.ConstraintViolationException.class);
         when(constraint.getConstraintName()).thenReturn("uq_app_user_email_lower");
         when(users.saveAndFlush(any(AppUser.class)))

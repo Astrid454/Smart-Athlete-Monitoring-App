@@ -25,7 +25,7 @@
       />
     </div>
     @if (rows().length) {
-      <app-athlete-list [rows]="rows()" />
+      <app-athlete-list [rows]="rows()" [ongoingAthleteIds]="result.ongoingAthleteIds" />
     } @else {
       <p class="card">No athletes match this filter on the current page.</p>
     }

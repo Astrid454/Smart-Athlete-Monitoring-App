@@ -11,7 +11,7 @@ export interface ChartPoint {
   imports: [DatePipe, DecimalPipe],
   template: `
     <figure class="card">
-      <figcaption>{{ label() }} ({{ unit() }})</figcaption>
+      <figcaption>{{ label() }} ({{ unit() }}) {{ timezone() }}</figcaption>
       @if (plot(); as chart) {
         <svg viewBox="0 0 400 180" aria-hidden="true">
           <path d="M48 18V142H380 M48 80H380" class="grid-lines" />
@@ -19,10 +19,10 @@ export interface ChartPoint {
           <text x="42" y="146" text-anchor="end">0</text>
           <polyline [attr.points]="chart.line" />
           <circle [attr.cx]="chart.lastX" [attr.cy]="chart.lastY" r="4" />
-          <text x="48" y="170">{{ chart.first.recordedAt | date: 'HH:mm:ss' }}</text>
+          <text x="48" y="170">{{ chart.first.recordedAt | date: 'HH:mm:ss' : timezone() }}</text>
           @if (chart.first !== chart.last) {
             <text x="380" y="170" text-anchor="end">
-              {{ chart.last.recordedAt | date: 'HH:mm:ss' }}
+              {{ chart.last.recordedAt | date: 'HH:mm:ss' : timezone() }}
             </text>
           }
         </svg>
@@ -74,6 +74,7 @@ export interface ChartPoint {
   `,
 })
 export class TrainingChart {
+  readonly timezone = input<string>();
   readonly label = input.required<string>();
   readonly unit = input.required<string>();
   readonly points = input.required<readonly ChartPoint[]>();

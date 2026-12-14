@@ -25,4 +25,10 @@ public interface TrainingSessionRepository extends JpaRepository<TrainingSession
 
     @Query("select s from TrainingSession s where s.athleteId = :athleteId and s.state <> com.smartathlete.backend.training.SessionState.COMPLETED")
     Optional<TrainingSession> findUnfinished(long athleteId);
+
+    @Query("""
+            select s.athleteId from TrainingSession s
+            where s.athleteId in :ids and s.state in (ACTIVE, PAUSED)
+            """)
+    List<Long> findOngoingAthleteIds(List<Long> ids);
 }

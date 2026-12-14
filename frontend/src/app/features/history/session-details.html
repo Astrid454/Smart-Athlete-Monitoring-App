@@ -32,8 +32,8 @@
   </dl>
   @if (data.points.length) {
     <div class="charts">
-      <app-training-chart label="Heart rate" unit="BPM" [points]="data.heart" />
-      <app-training-chart label="Speed" unit="km/h" [points]="data.speed" />
+      <app-training-chart timezone="UTC" label="Heart rate" unit="BPM" [points]="data.heart" />
+      <app-training-chart timezone="UTC" label="Speed" unit="km/h" [points]="data.speed" />
     </div>
   } @else {
     <p class="card">No data for heart rate or speed charts.</p>
@@ -41,7 +41,7 @@
   <section class="card">
     <h2>Heart rate alerts ({{ data.alerts.length }})</h2>
     @if (data.alerts.length) {
-      <app-alert-list [alerts]="data.alerts" />
+      <app-alert-list timezone="UTC" [alerts]="data.alerts" />
     } @else {
       <p>No heart rate alerts recorded.</p>
     }

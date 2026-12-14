@@ -93,6 +93,9 @@
   &.enabled {
     color: var(--primary);
   }
+  &.ongoing {
+    color: #8bc6ff;
+  }
   &.training {
     color: var(--primary);
   }

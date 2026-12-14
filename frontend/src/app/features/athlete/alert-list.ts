@@ -9,5 +9,6 @@ import { HeartRateAlert } from '../../core/api/training-session-api';
   styleUrl: './training-alerts.scss',
 })
 export class AlertList {
+  readonly timezone = input<string>();
   readonly alerts = input.required<readonly HeartRateAlert[]>();
 }

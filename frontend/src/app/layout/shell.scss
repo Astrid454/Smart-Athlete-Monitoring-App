@@ -121,6 +121,7 @@ main {
 }
 @media (max-width: 760px) {
   .shell {
+    grid-template-rows: auto 1fr;
     grid-template-columns: 1fr;
   }
   .sidebar {

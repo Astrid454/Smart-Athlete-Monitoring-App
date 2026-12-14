@@ -14,8 +14,16 @@
               required
               formControlName="heartRateThresholdBpm"
               [attr.aria-invalid]="showError(field.key)"
-              [attr.aria-describedby]="showError(field.key) ? field.key + '-error' : null"
+              [attr.aria-describedby]="
+                showError(field.key)
+                  ? 'threshold-hint heartRateThresholdBpm-error'
+                  : 'threshold-hint'
+              "
             />
+            <small id="threshold-hint" class="muted"
+              >Alerts start above this value. Changes apply to the next session. The server sets the
+              allowed BPM range.</small
+            >
           } @else {
             <input
               [id]="field.key"
